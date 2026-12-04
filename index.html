@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Coop Run Tracker</title>
+  <style>
+    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; max-width: 800px; margin: 20px auto; padding: 0 10px; }
+    header, .bar, .card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    .timer { font-size: 1.6rem; font-weight: bold; }
+    button { background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    input, textarea { background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px; }
+    .item-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 6px; margin: 5px 0; border-radius: 4px; }
+    .done { text-decoration: line-through; opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="margin:0; font-size:1.4rem;">Coop Run Tracker</h1>
+      <span id="sync" style="font-size:0.8rem; color:#10b981;">接続中...</span>
+    </div>
+    <div class="timer">
+      <span id="time">12:00:00</span>
+      <button id="play">開始</button>
+      <button id="reset">リセット</button>
+    </div>
+  </header>
+  <main>
+    <div class="bar">
+      <label>部屋ID:</label> <input id="room" value="default-room">
+      <button id="conn">切替</button>
+    </div>
+    <div id="stages"></div>
+    <div class="bar">
+      <input id="newStg" placeholder="新規ステージ名"> <button id="addStg">ステージ追加</button>
+    </div>
+    <h3>共有メモ</h3>
+    <textarea id="memo" style="width:100%; height:80px;"></textarea>
+  </main>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const config = {
+      apiKey: "AIzaSyBidqYo595Sy9EFkHWbr18au4_aJ1r2tf4",
+      authDomain: "coop-run-tracker.firebaseapp.com",
+      databaseURL: "https://coop-run-tracker-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "coop-run-tracker",
+      appId: "1:263865834148:web:eb71ff04820ac544722431"
+    };
+
+    const app = initializeApp(config);
+    const db = getDatabase(app);
+    let state = { timer: { running: false, remainingMs: 43200000 }, stages: [] };
+    let curRoom = "default-room", activeRef, isRemote = false;
+
+    const push = () => !isRemote && activeRef && set(activeRef, state);
+
+    const render = () => {
+      document.getElementById("memo").value = state.memo || "";
+      const container = document.getElementById("stages");
+      container.innerHTML = "";
+      state.stages.forEach((stg, sIdx) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `<h3>${stg.title} <button onclick="window.delStg(${sIdx})">削除</button></h3><div id="items-${sIdx}"></div><form onsubmit="window.addItem(event, ${sIdx})"><input placeholder="タスク追加"><button>追加</button></form>`;
+        const itemCont = div.querySelector(`#items-${sIdx}`);
+        stg.items?.forEach((it, iIdx) => {
+          const row = document.createElement("div");
+          row.className = `item-row ${it.done ? "done" : ""}`;
+          row.innerHTML = `<label><input type="checkbox" ${it.done ? "checked" : ""} onchange="window.toggle(${sIdx}, ${iIdx})"> ${it.text}</label> <button onclick="window.delItem(${sIdx}, ${iIdx})">×</button>`;
+          itemCont.appendChild(row);
+        });
+        container.appendChild(div);
+      });
+    };
+
+    const connect = (id) => {
+      if (activeRef) off(activeRef);
+      curRoom = id;
+      activeRef = ref(db, `rooms/${id}/state`);
+      onValue(activeRef, s => {
+        isRemote = true;
+        state = s.exists() ? s.val() : { memo: "", timer: { running: false, remainingMs: 43200000 }, stages:
