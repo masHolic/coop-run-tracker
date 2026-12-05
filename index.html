@@ -26,6 +26,7 @@
   </header>
   <main>
     <section class="room-bar">
+      <!-- ルーム選択 -->
       <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div class="group">
           <label>ルーム選択:</label>
@@ -38,6 +39,7 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
+      <!-- タイトルと目標 -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
@@ -48,6 +50,7 @@
           <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
+      <!-- RoomIDとルーム追加 -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
@@ -147,7 +150,6 @@
         isApplyingRemote = true;
         try { 
           state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE); 
-          // 👇 ここでロックを無視してデータベースに即時強制書き込みを行いバグを修正
           if (!s.exists()) set(activeRef, state); 
           renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
         }
@@ -264,10 +266,15 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
+    // 👇 削除を実行する「直前」に、現在アクティブなデータベース監視を完全にオフにする処理を追加！
     el.btnDeleteRoom.onclick = async () => {
       if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
-      try { await set(ref(db, `rooms/${currentRoomId}`), null); alert("ルームデータを削除しました。初期ルームに移動します。"); connectRoom("coop-run-tracker-room"); }
-      catch (e) { alert("エラーが発生しました。"); }
+      try {
+        if (activeRef) off(activeRef); // 👈 ここで監視（リスナー）を解除！
+        await set(ref(db, `rooms/${currentRoomId}`), null);
+        alert("ルームデータを削除しました。初期ルームに移動します。");
+        connectRoom("coop-run-tracker-room");
+      } catch (e) { alert("エラーが発生しました。"); }
     };
 
     el.btnExportJson.onclick = () => {
