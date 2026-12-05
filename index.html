@@ -4,7 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coop Run Tracker</title>
-  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer{display:none!important}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}</style>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}
+  /* 👇 プレイモード中は、各種入力項目・追加ボタンに加え、ステージタイトル入力欄のクリック・入力を完全ロック */
+  body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer,body.play-mode .stage-title-input{pointer-events:none;display:none!important}
+  body.play-mode .stage-title-input{display:inline-block!important}
+  .memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}</style>
 </head>
 <body>
   <header>
@@ -13,22 +17,20 @@
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:-2px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
         <span>Coop Run Tracker</span>
         <span id="syncStatus" class="sync-status">初期化中...</span>
-        <!-- 👇 開始する状態（編集モード中）なのでボタン色を「success（緑）」に初期設定 -->
         <button id="btnToggleMode" class="success small-btn" style="padding:2px 8px; margin-left:4px;">📝 編集モード中</button>
       </div>
     </div>
     <div class="timer-box">
       <div id="timerDisplay" class="timer-display">12:00:00</div>
       <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
-        <!-- 👇 開始ボタンは「success（緑）」に初期設定 -->
         <button id="btnStartPause" class="success small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">計測開始</button>
-        <!-- 👇 リセットボタンは危険色「danger（赤）」に変更 -->
         <button id="btnResetTimer" class="danger small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">リセット</button>
       </div>
     </div>
   </header>
   <main>
     <section class="room-bar">
+      <!-- ルーム選択 -->
       <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div class="group">
           <label>ルーム選択:</label>
@@ -41,6 +43,7 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
+      <!-- タイトルと目標 -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
@@ -51,6 +54,7 @@
           <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
+      <!-- RoomIDとルーム追加 -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
@@ -167,7 +171,6 @@
       const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
       el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
       
-      // 👇 動的に計測ボタンの色を切り替え（計測中はグレー[secondary]、停止中はグリーン[success]）
       if (state.timer.running) {
         el.btnStartPause.textContent = "ストップ";
         el.btnStartPause.className = "secondary small-btn";
@@ -182,7 +185,7 @@
       let previousStagesComplete = true;
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
-        const pct = total > 0 ? (done / total) * 100 : 100; // 👈 206行目付近：空ステージを100%として通すバグ修正
+        const pct = total > 0 ? (done / total) * 100 : 100;
         const displayPct = previousStagesComplete ? pct : 0;
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
@@ -212,11 +215,13 @@
         card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
         const doneCount = (stage.items || []).filter(it => it.done).length;
 
-        card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.95rem; font-weight:700; color:var(--text); width:150px; padding:0;"><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
+        // 👇 タイトルを表示するh2タグを、直接入力・編集できる「stage-title-input」クラスのinputタグに変更しました
+        card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.95rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
+        // 👇 ステージタイトル入力時の自動保存処理を追加（インプット時デバウンス保存）
         const titleInp = card.querySelector(".stage-title-input");
         titleInp.oninput = () => { stage.title = titleInp.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
-        
+
         card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
         card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
@@ -316,7 +321,6 @@
 
     el.btnToggleMode.onclick = () => {
       isPlayMode = !isPlayMode; document.body.classList.toggle("play-mode", isPlayMode);
-      // 👇 モード切替の配色を反転（編集モード中は緑、プレイモード中はグレー）して動機を強化
       el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
       el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
     };
