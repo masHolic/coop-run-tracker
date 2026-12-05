@@ -228,11 +228,22 @@
     });
     el.roomSelect.onchange = e => { if (e.target.value) { el.roomIdInput.value = e.target.value; connectRoom(e.target.value); } };
 
-    el.btnToggleMode.onclick = () => {
-      isPlayMode = !isPlayMode;
-      document.body.classList.toggle("play-mode", isPlayMode);
-      el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
-      el.btnToggleMode.className = isPlayMode ? "success small-btn" : "secondary small-btn";
+    // ステージ追加ボタンをクリックした時の処理（直後に割り込み追加）
+    el.btnAddStage.onclick = () => {
+      const t = el.newStageInput.value.trim(); if (!t) return;
+      
+      // 選択中のステージの「すぐ後ろのインデックス」を計算
+      const insertIdx = state.activeStageIndex + 1;
+      
+      // 指定した位置（選択中の直後）に新しいステージを割り込み挿入
+      state.stages.splice(insertIdx, 0, { id: `stg-${Date.now()}`, title: t, items: [] });
+      
+      // 追加した新しいステージに自動的に表示を切り替える
+      state.activeStageIndex = insertIdx;
+      
+      el.newStageInput.value = ""; 
+      renderStages(); 
+      pushState();
     };
 
     setInterval(renderTimer, 250);
