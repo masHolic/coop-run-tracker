@@ -33,7 +33,6 @@
           <select id="roomSelect"><option value="">ルーム一覧...</option></select>
         </div>
         <div class="group">
-          <!-- 👇 「ルーム削除」ボタン -->
           <button id="btnDeleteRoom" class="danger small-btn">ルーム削除</button>
           <button id="btnExportJson" class="secondary small-btn">JSON保存</button>
           <button id="btnImportJson" class="secondary small-btn">JSON復元</button>
@@ -44,7 +43,6 @@
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
-          <!-- 👇 プレースホルダーを完全統一 -->
           <input id="roomTitleInput" type="text" placeholder="タイトルを入力..." style="width:140px;" />
         </div>
         <div>
@@ -66,7 +64,6 @@
       </div>
       <div class="group">
         <button id="btnToggleView" class="secondary small-btn">表示切替: 全ステージ</button>
-        <!-- 👇 プレースホルダーを完全統一 -->
         <input id="newStageInput" type="text" placeholder="ステージ名を入力..." />
         <button id="btnAddStage" class="small-btn">ステージ追加</button>
       </div>
@@ -78,7 +75,6 @@
         <strong>共有メモ</strong>
         <span class="badge">リアルタイム同期</span>
       </div>
-      <!-- 👇 プレースホルダーを完全統一 -->
       <textarea id="memoInput" placeholder="メモを入力..."></textarea>
     </section>
   </main>
@@ -101,7 +97,6 @@
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
-      // 👇 「項目」を「タスク」に文言統一
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
 
@@ -174,20 +169,29 @@
       el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
     };
 
+    // 👇 前のステージがすべて100%になるまで、そのステージのゲージ進行をロックする処理
     const renderProgressBar = () => {
       el.progressContainer.innerHTML = "";
+      let previousStagesComplete = true; // 前ステージが100%完了しているか
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
         const pct = total > 0 ? (done / total) * 100 : 0;
+        
+        // 前ステージが未完なら、今回の表示進捗は「0」で固定
+        const displayPct = previousStagesComplete ? pct : 0;
+        
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
         segment.style.borderRadius = "3px"; segment.style.overflow = "hidden";
         segment.style.height = "100%"; segment.style.border = "1px solid var(--border)";
         const fill = document.createElement("div");
-        fill.style.height = "100%"; fill.style.width = `${pct}%`;
-        fill.style.background = pct === 100 ? "var(--accent-2)" : "var(--accent)";
+        fill.style.height = "100%"; fill.style.width = `${displayPct}%`;
+        fill.style.background = displayPct === 100 ? "var(--accent-2)" : "var(--accent)";
         fill.style.transition = "width 0.3s ease";
         segment.appendChild(fill); el.progressContainer.appendChild(segment);
+        
+        // このステージが未完（100%未満）であれば、以降のフラグをfalseにする
+        if (pct < 100) previousStagesComplete = false;
       });
     };
 
@@ -206,7 +210,6 @@
         card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
         const doneCount = (stage.items || []).filter(it => it.done).length;
 
-        // 👇 「削除」ボタンを「ステージ削除」に、プレースホルダーを「タスクを入力...」に、ボタンを「タスク追加」に文言変更
         card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
         card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
