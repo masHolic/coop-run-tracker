@@ -228,18 +228,38 @@
         card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
         const ul = card.querySelector(`#list-${stageIdx}`);
+
+        // 👇 以下のコードに丸ごと差し替えてください
         (stage.items || []).forEach((item, itemIdx) => {
           const li = document.createElement("li"); li.className = "item-row";
-          // 👇 インプット編集欄の追加
-          li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""} style="margin-right:6px;"><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;"><button class="secondary small-btn">×</button>`;
+          // 1. 各タスク行に ▲ ▼ × ボタンを固有のID付きで配置します
+          li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""} style="margin-right:6px;"><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;"><button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
           
+          // チェックボックスの同期
           li.querySelector("input[type='checkbox']").onchange = (e) => { item.done = e.target.checked; renderAll(); pushState(); };
           
-          // 👇 タスク名入力時の自動保存処理を追加（インプット時デバウンス保存）
+          // タスク文字編集時の自動保存
           const taskInp = li.querySelector(".task-inp");
           taskInp.oninput = () => { item.text = taskInp.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
           
-          li.querySelector("button").onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
+          // 2. ▲ボタン（上へ移動）の処理
+          li.querySelector(`#up-${stageIdx}-${itemIdx}`).onclick = () => {
+            if (itemIdx === 0) return; // 先頭なら何もしない
+            const items = stage.items;
+            [items[itemIdx], items[itemIdx - 1]] = [items[itemIdx - 1], items[itemIdx]]; // 配列要素を入れ替え
+            renderAll(); pushState();
+          };
+          
+          // 3. ▼ボタン（下へ移動）の処理
+          li.querySelector(`#down-${stageIdx}-${itemIdx}`).onclick = () => {
+            if (itemIdx === stage.items.length - 1) return; // 末尾なら何もしない
+            const items = stage.items;
+            [items[itemIdx], items[itemIdx + 1]] = [items[itemIdx + 1], items[itemIdx]]; // 配列要素を入れ替え
+            renderAll(); pushState();
+          };
+          
+          // 削除ボタンの処理
+          li.querySelector(`#del-${stageIdx}-${itemIdx}`).onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
           ul.appendChild(li);
         });
 
@@ -339,3 +359,4 @@
   </script>
 </body>
 </html>
+
