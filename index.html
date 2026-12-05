@@ -36,7 +36,6 @@
         <label for="roomTitleInput">ルームタイトル:</label>
         <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:160px;" />
       </div>
-      <!-- 👇 目標制限時間（時間）の入力欄を追加 -->
       <div class="group">
         <label for="timerLimitInput">目標時間(h):</label>
         <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:64px;" />
@@ -84,7 +83,7 @@
     const db = getDatabase(app);
 
     const DEFAULT_STATE = {
-      updatedAt: Date.now(), activeStageIndex: 0, memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
+      updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
@@ -93,6 +92,9 @@
     let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
     let singleView = localStorage.getItem("coop_single_view") === "true";
     let isPlayMode = false;
+    
+    // 👇 「現在見ている表示ステージ番号」をFirebase同期の外部（ローカル）に切り離しました
+    let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
 
     const el = {
       syncStatus: document.getElementById("syncStatus"), timerDisplay: document.getElementById("timerDisplay"),
@@ -154,23 +156,30 @@
     };
 
     const renderStages = () => {
-      const total = state.stages.length, idx = state.activeStageIndex;
-      el.currentStageLabel.textContent = `ステージ ${idx + 1} / ${total}`;
+      const total = state.stages.length;
+      // 👇 表示しているアクティブステージのインデックスが範囲外にならないよう補正
+      activeStageIndex = Math.max(0, Math.min(activeStageIndex, total - 1));
+      el.currentStageLabel.textContent = `ステージ ${activeStageIndex + 1} / ${total}`;
       el.btnToggleView.textContent = singleView ? "表示切替: 1ステージ" : "表示切替: 全ステージ";
       el.stagesContainer.className = `stages-grid ${singleView ? "single-view" : ""}`;
       el.stagesContainer.innerHTML = "";
 
-      const list = singleView ? [{ stage: state.stages[idx], stageIdx: idx }] : state.stages.map((s, i) => ({ stage: s, stageIdx: i }));
+      const list = singleView ? [{ stage: state.stages[activeStageIndex], stageIdx: activeStageIndex }] : state.stages.map((s, i) => ({ stage: s, stageIdx: i }));
       list.forEach(({ stage, stageIdx }) => {
         if (!stage) return;
         const card = document.createElement("article");
-        card.className = `stage-card ${stageIdx === idx ? "active" : ""}`;
+        card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
         const doneCount = (stage.items || []).filter(it => it.done).length;
 
         card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="項目を追加..." required><button type="submit">追加</button></form>`;
 
-        card.querySelector(`#sel-${stageIdx}`).onclick = () => { state.activeStageIndex = stageIdx; renderStages(); pushState(); };
-        card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); state.activeStageIndex = Math.max(0, state.activeStageIndex - 1); renderStages(); pushState(); };
+        // 👇 各自の表示切り替え（ローカル更新のみでpushしない）
+        card.querySelector(`#sel-${stageIdx}`).onclick = () => {
+          activeStageIndex = stageIdx;
+          localStorage.setItem("coop_active_stage_idx", activeStageIndex);
+          renderStages();
+        };
+        card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); pushState(); };
 
         const ul = card.querySelector(`#list-${stageIdx}`);
         (stage.items || []).forEach((item, itemIdx) => {
@@ -206,14 +215,17 @@
       renderTimer(); pushState();
     };
     el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null; renderTimer(); pushState(); };
-    el.btnPrevStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex - 1 + state.stages.length) % state.stages.length; renderStages(); pushState(); };
-    el.btnNextStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex + 1) % state.stages.length; renderStages(); pushState(); };
+    
+    // 👇 表示切替は各自ローカル（localStorage）で独立して行います
+    el.btnPrevStage.onclick = () => { activeStageIndex = (activeStageIndex - 1 + state.stages.length) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
+    el.btnNextStage.onclick = () => { activeStageIndex = (activeStageIndex + 1) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
     el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderStages(); };
+    
     el.btnAddStage.onclick = () => {
       const t = el.newStageInput.value.trim(); if (!t) return;
-      const insertIdx = state.activeStageIndex + 1;
+      const insertIdx = activeStageIndex + 1;
       state.stages.splice(insertIdx, 0, { id: `stg-${Date.now()}`, title: t, items: [] });
-      state.activeStageIndex = insertIdx; el.newStageInput.value = ""; renderStages(); pushState();
+      activeStageIndex = insertIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); el.newStageInput.value = ""; renderStages(); pushState();
     };
     el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
     
@@ -223,15 +235,9 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
-    // 👇 タイマー制限時間の自動更新処理
     el.timerLimitInput.oninput = () => {
-      const val = parseInt(el.timerLimitInput.value, 10);
-      if (isNaN(val) || val <= 0) return;
-      state.timerLimit = val;
-      if (!state.timer.running) {
-        state.timer.remainingMs = getLimitMs();
-        renderTimer();
-      }
+      const val = parseInt(el.timerLimitInput.value, 10); if (isNaN(val) || val <= 0) return;
+      state.timerLimit = val; if (!state.timer.running) { state.timer.remainingMs = getLimitMs(); renderTimer(); }
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
