@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coop Run Tracker</title>
-  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-  /* 👇 タスク行全体の隙間（gap）を6pxから4pxに詰めました */
-  .item-row{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b;cursor:pointer}
-  .item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px;align-items:center}.add-row input{flex:1;padding:4px 8px!important;font-size:0.78rem!important}textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer,body.play-mode .stage-title-input,body.play-mode .task-inp{pointer-events:none;display:none!important}body.play-mode .stage-title-input,body.play-mode .task-inp{display:inline-block!important}.task-inp.done{text-decoration:line-through;color:var(--muted)}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}.task-inp{font-size:0.8rem!important;padding:2px 4px!important;height:auto!important}.small-btn{padding:4px 10px!important;font-size:0.78rem!important;line-height:1.2!important;height:auto!important}.item-row button.small-btn{font-size:0.65rem!important;padding:2px 6px!important;line-height:1.1!important;width:auto!important}.stage-title-input{font-size:0.85rem!important;font-weight:700}</style>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b;cursor:pointer}.item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px;align-items:center}.add-row input{flex:1;padding:4px 8px!important;font-size:0.78rem!important}textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer,body.play-mode .stage-title-input,body.play-mode .task-inp{pointer-events:none;display:none!important}body.play-mode .stage-title-input,body.play-mode .task-inp{display:inline-block!important}.task-inp.done{text-decoration:line-through;color:var(--muted)}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}.task-inp{font-size:0.8rem!important;padding:2px 4px!important;height:auto!important}.small-btn{padding:4px 10px!important;font-size:0.78rem!important;line-height:1.2!important;height:auto!important}.item-row button.small-btn{font-size:0.65rem!important;padding:2px 6px!important;line-height:1.1!important;width:auto!important}.stage-title-input{font-size:0.85rem!important;font-weight:700}</style>
 </head>
 <body>
   <header>
@@ -53,10 +50,17 @@
           <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
-      <!-- RoomIDとルーム追加 -->
-      <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
-        <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
-        <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
+      <!-- RoomIDとルーム追加、順序ロックトグル -->
+      <div class="group" style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+        <div>
+          <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
+          <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
+        </div>
+        <!-- 👇 「順番にクリア」設定トグル -->
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin:0;">
+          <input id="seqLockInput" type="checkbox" checked style="margin:0;" />
+          <span>順番にクリア</span>
+        </label>
       </div>
     </section>
     <section class="stage-nav">
@@ -98,7 +102,7 @@
     const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
-      updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
+      updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, sequentialLock: true,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
@@ -116,7 +120,7 @@
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
       roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
       timerLimitInput: document.getElementById("timerLimitInput"), progressContainer: document.getElementById("progressContainer"),
-      btnDeleteRoom: document.getElementById("btnDeleteRoom"),
+      btnDeleteRoom: document.getElementById("btnDeleteRoom"), seqLockInput: document.getElementById("seqLockInput"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -134,6 +138,7 @@
       if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
       merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
       merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
+      merged.sequentialLock = raw && typeof raw.sequentialLock === "boolean" ? raw.sequentialLock : true;
       return merged;
     };
 
@@ -169,14 +174,7 @@
     const renderTimer = () => {
       const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
       el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
-      
-      if (state.timer.running) {
-        el.btnStartPause.textContent = "ストップ";
-        el.btnStartPause.className = "secondary small-btn";
-      } else {
-        el.btnStartPause.textContent = "計測開始";
-        el.btnStartPause.className = "success small-btn";
-      }
+      el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
     };
 
     const renderProgressBar = () => {
@@ -185,7 +183,10 @@
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
         const pct = total > 0 ? (done / total) * 100 : 100;
-        const displayPct = previousStagesComplete ? pct : 0;
+        
+        // 👇 sequentialLockが有効（true）な場合のみ、前ステージ未完時のロックを適用する
+        const displayPct = (state.sequentialLock !== false && !previousStagesComplete) ? 0 : pct;
+        
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
         segment.style.borderRadius = "3px"; segment.style.overflow = "hidden";
@@ -225,7 +226,6 @@
         const ul = card.querySelector(`#list-${stageIdx}`);
         (stage.items || []).forEach((item, itemIdx) => {
           const li = document.createElement("li"); li.className = "item-row";
-          // 👇 チェックボックス右側のインライン「margin-right:6px;」を完全に撤去！
           li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;"><button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
           
           li.onclick = (e) => {
@@ -274,6 +274,8 @@
       el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
       if (document.activeElement !== el.roomTitleInput) el.roomTitleInput.value = state.roomTitle || "";
       if (document.activeElement !== el.timerLimitInput) el.timerLimitInput.value = state.timerLimit || 12;
+      // 👇 UIをデータの状態に同期します
+      el.seqLockInput.checked = state.sequentialLock !== false;
     };
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); renderProgressBar(); };
 
@@ -308,6 +310,12 @@
       const val = parseInt(el.timerLimitInput.value, 10); if (isNaN(val) || val <= 0) return;
       state.timerLimit = val; if (!state.timer.running) { state.timer.remainingMs = getLimitMs(); renderTimer(); }
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
+    };
+
+    // 👇 「順番にクリア」チェックボックス操作時の処理
+    el.seqLockInput.onchange = () => {
+      state.sequentialLock = el.seqLockInput.checked;
+      renderAll(); pushState();
     };
 
     el.btnDeleteRoom.onclick = async () => {
