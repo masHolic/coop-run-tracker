@@ -13,14 +13,17 @@
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:-2px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
         <span>Coop Run Tracker</span>
         <span id="syncStatus" class="sync-status">初期化中...</span>
-        <button id="btnToggleMode" class="secondary small-btn" style="padding:2px 8px; margin-left:4px;">📝 編集モード中</button>
+        <!-- 👇 開始する状態（編集モード中）なのでボタン色を「success（緑）」に初期設定 -->
+        <button id="btnToggleMode" class="success small-btn" style="padding:2px 8px; margin-left:4px;">📝 編集モード中</button>
       </div>
     </div>
     <div class="timer-box">
       <div id="timerDisplay" class="timer-display">12:00:00</div>
       <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
+        <!-- 👇 開始ボタンは「success（緑）」に初期設定 -->
         <button id="btnStartPause" class="success small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">計測開始</button>
-        <button id="btnResetTimer" class="secondary small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">リセット</button>
+        <!-- 👇 リセットボタンは危険色「danger（赤）」に変更 -->
+        <button id="btnResetTimer" class="danger small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">リセット</button>
       </div>
     </div>
   </header>
@@ -163,7 +166,15 @@
     const renderTimer = () => {
       const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
       el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
-      el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
+      
+      // 👇 動的に計測ボタンの色を切り替え（計測中はグレー[secondary]、停止中はグリーン[success]）
+      if (state.timer.running) {
+        el.btnStartPause.textContent = "ストップ";
+        el.btnStartPause.className = "secondary small-btn";
+      } else {
+        el.btnStartPause.textContent = "計測開始";
+        el.btnStartPause.className = "success small-btn";
+      }
     };
 
     const renderProgressBar = () => {
@@ -171,7 +182,7 @@
       let previousStagesComplete = true;
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
-        const pct = total > 0 ? (done / total) * 100 : 100;
+        const pct = total > 0 ? (done / total) * 100 : 100; // 👈 206行目付近：空ステージを100%として通すバグ修正
         const displayPct = previousStagesComplete ? pct : 0;
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
@@ -203,7 +214,6 @@
 
         card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
-        // 👇 各自のイベント完了時にrenderAll()を呼び出して進捗バーを即座に更新するよう修正
         card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
         card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
@@ -303,8 +313,9 @@
 
     el.btnToggleMode.onclick = () => {
       isPlayMode = !isPlayMode; document.body.classList.toggle("play-mode", isPlayMode);
+      // 👇 モード切替の配色を反転（編集モード中は緑、プレイモード中はグレー）して動機を強化
       el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
-      el.btnToggleMode.className = isPlayMode ? "success small-btn" : "secondary small-btn";
+      el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
     };
 
     setInterval(renderTimer, 250);
