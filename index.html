@@ -80,8 +80,6 @@
 
     let currentRoomId = localStorage.getItem("coop_room_id") || "coop-run-tracker-room";
     let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
-    
-    // 👇 表示モードの状態は、Firebaseの外部（ローカルストレージ）で個別に管理します
     let singleView = localStorage.getItem("coop_single_view") === "true";
     let isPlayMode = false;
 
@@ -189,18 +187,18 @@
     el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = DURATION_MS; state.timer.endTimestamp = null; renderTimer(); pushState(); };
     el.btnPrevStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex - 1 + state.stages.length) % state.stages.length; renderStages(); pushState(); };
     el.btnNextStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex + 1) % state.stages.length; renderStages(); pushState(); };
-    
-    // 👇 表示切替は各自のブラウザ状態（localStorage）を更新し、データベースへの書き込みは行いません
     el.btnToggleView.onclick = () => {
       singleView = !singleView;
       localStorage.setItem("coop_single_view", singleView);
       renderStages();
     };
     
+    // 👇 選択中の直後に割り込んで追加する機能に変更しました
     el.btnAddStage.onclick = () => {
       const t = el.newStageInput.value.trim(); if (!t) return;
-      state.stages.push({ id: `stg-${Date.now()}`, title: t, items: [] });
-      state.activeStageIndex = state.stages.length - 1; el.newStageInput.value = ""; renderStages(); pushState();
+      const insertIdx = state.activeStageIndex + 1;
+      state.stages.splice(insertIdx, 0, { id: `stg-${Date.now()}`, title: t, items: [] });
+      state.activeStageIndex = insertIdx; el.newStageInput.value = ""; renderStages(); pushState();
     };
     el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
 
@@ -228,22 +226,11 @@
     });
     el.roomSelect.onchange = e => { if (e.target.value) { el.roomIdInput.value = e.target.value; connectRoom(e.target.value); } };
 
-    // ステージ追加ボタンをクリックした時の処理（直後に割り込み追加）
-    el.btnAddStage.onclick = () => {
-      const t = el.newStageInput.value.trim(); if (!t) return;
-      
-      // 選択中のステージの「すぐ後ろのインデックス」を計算
-      const insertIdx = state.activeStageIndex + 1;
-      
-      // 指定した位置（選択中の直後）に新しいステージを割り込み挿入
-      state.stages.splice(insertIdx, 0, { id: `stg-${Date.now()}`, title: t, items: [] });
-      
-      // 追加した新しいステージに自動的に表示を切り替える
-      state.activeStageIndex = insertIdx;
-      
-      el.newStageInput.value = ""; 
-      renderStages(); 
-      pushState();
+    el.btnToggleMode.onclick = () => {
+      isPlayMode = !isPlayMode;
+      document.body.classList.toggle("play-mode", isPlayMode);
+      el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
+      el.btnToggleMode.className = isPlayMode ? "success small-btn" : "secondary small-btn";
     };
 
     setInterval(renderTimer, 250);
