@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coop Run Tracker</title>
-  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}
-  /* 👇 プレイモード中は、各種入力項目・追加ボタンに加え、ステージタイトル入力欄のクリック・入力を完全ロック */
-  body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer,body.play-mode .stage-title-input{pointer-events:none;display:none!important}
-  body.play-mode .stage-title-input{display:inline-block!important}
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Coop Run Tracker</title>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:6px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.room-bar label,.stage-nav label{font-size:0.75rem;color:var(--muted);font-weight:600}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}
+  /* 👇 プレイモード時にタスク入力（.task-inp）の編集ロック（pointer-events）を追加 */
+  body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer,body.play-mode .stage-title-input,body.play-mode .task-inp{pointer-events:none;display:none!important}
+  body.play-mode .stage-title-input,body.play-mode .task-inp{display:inline-block!important}
+  /* 👇 完了タスクへの取り消し線（doneクラス） */
+  .task-inp.done{text-decoration:line-through;color:var(--muted)}
   .memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}</style>
 </head>
 <body>
@@ -30,7 +30,6 @@
   </header>
   <main>
     <section class="room-bar">
-      <!-- ルーム選択 -->
       <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div class="group">
           <label>ルーム選択:</label>
@@ -43,7 +42,6 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
-      <!-- タイトルと目標 -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
@@ -54,7 +52,6 @@
           <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
-      <!-- RoomIDとルーム追加 -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
@@ -215,10 +212,9 @@
         card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
         const doneCount = (stage.items || []).filter(it => it.done).length;
 
-        // 👇 タイトルを表示するh2タグを、直接入力・編集できる「stage-title-input」クラスのinputタグに変更しました
+        // 👇 タスク名を直接インプット＆編集できる入力欄（.task-inp）に変更しました（checkboxの誤動作を防ぐレイアウト分離）
         card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.95rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
-        // 👇 ステージタイトル入力時の自動保存処理を追加（インプット時デバウンス保存）
         const titleInp = card.querySelector(".stage-title-input");
         titleInp.oninput = () => { stage.title = titleInp.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
 
@@ -228,8 +224,15 @@
         const ul = card.querySelector(`#list-${stageIdx}`);
         (stage.items || []).forEach((item, itemIdx) => {
           const li = document.createElement("li"); li.className = "item-row";
-          li.innerHTML = `<label class="item-label ${item.done ? "done" : ""}"><input type="checkbox" ${item.done ? "checked" : ""}><span>${item.text}</span></label><button class="secondary small-btn">×</button>`;
-          li.querySelector("input").onchange = (e) => { item.done = e.target.checked; renderAll(); pushState(); };
+          // 👇 インプット編集欄の追加
+          li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""} style="margin-right:6px;"><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;"><button class="secondary small-btn">×</button>`;
+          
+          li.querySelector("input[type='checkbox']").onchange = (e) => { item.done = e.target.checked; renderAll(); pushState(); };
+          
+          // 👇 タスク名入力時の自動保存処理を追加（インプット時デバウンス保存）
+          const taskInp = li.querySelector(".task-inp");
+          taskInp.oninput = () => { item.text = taskInp.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
+          
           li.querySelector("button").onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
           ul.appendChild(li);
         });
