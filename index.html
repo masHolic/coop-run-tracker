@@ -26,7 +26,6 @@
   </header>
   <main>
     <section class="room-bar">
-      <!-- ルーム選択 -->
       <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div class="group">
           <label>ルーム選択:</label>
@@ -39,7 +38,6 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
-      <!-- タイトルと目標 -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
@@ -50,7 +48,6 @@
           <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
-      <!-- RoomIDとルーム追加 -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
@@ -169,17 +166,13 @@
       el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
     };
 
-    // 👇 前のステージがすべて100%になるまで、そのステージのゲージ進行をロックする処理
     const renderProgressBar = () => {
       el.progressContainer.innerHTML = "";
-      let previousStagesComplete = true; // 前ステージが100%完了しているか
+      let previousStagesComplete = true;
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
         const pct = total > 0 ? (done / total) * 100 : 0;
-        
-        // 前ステージが未完なら、今回の表示進捗は「0」で固定
         const displayPct = previousStagesComplete ? pct : 0;
-        
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
         segment.style.borderRadius = "3px"; segment.style.overflow = "hidden";
@@ -189,8 +182,6 @@
         fill.style.background = displayPct === 100 ? "var(--accent-2)" : "var(--accent)";
         fill.style.transition = "width 0.3s ease";
         segment.appendChild(fill); el.progressContainer.appendChild(segment);
-        
-        // このステージが未完（100%未満）であれば、以降のフラグをfalseにする
         if (pct < 100) previousStagesComplete = false;
       });
     };
@@ -212,15 +203,16 @@
 
         card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
-        card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
-        card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); pushState(); };
+        // 👇 各自のイベント完了時にrenderAll()を呼び出して進捗バーを即座に更新するよう修正
+        card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
+        card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
         const ul = card.querySelector(`#list-${stageIdx}`);
         (stage.items || []).forEach((item, itemIdx) => {
           const li = document.createElement("li"); li.className = "item-row";
           li.innerHTML = `<label class="item-label ${item.done ? "done" : ""}"><input type="checkbox" ${item.done ? "checked" : ""}><span>${item.text}</span></label><button class="secondary small-btn">×</button>`;
-          li.querySelector("input").onchange = (e) => { item.done = e.target.checked; renderStages(); pushState(); };
-          li.querySelector("button").onclick = () => { stage.items.splice(itemIdx, 1); renderStages(); pushState(); };
+          li.querySelector("input").onchange = (e) => { item.done = e.target.checked; renderAll(); pushState(); };
+          li.querySelector("button").onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
           ul.appendChild(li);
         });
 
@@ -228,7 +220,7 @@
           e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return;
           if (!stage.items) stage.items = [];
           stage.items.push({ id: `i-${Date.now()}`, text: t.value.trim(), done: false });
-          t.value = ""; renderStages(); pushState();
+          t.value = ""; renderAll(); pushState();
         };
         el.stagesContainer.appendChild(card);
       });
@@ -253,14 +245,14 @@
       renderTimer(); pushState();
     };
     el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null; renderTimer(); pushState(); };
-    el.btnPrevStage.onclick = () => { activeStageIndex = (activeStageIndex - 1 + state.stages.length) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
-    el.btnNextStage.onclick = () => { activeStageIndex = (activeStageIndex + 1) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
-    el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderStages(); };
+    el.btnPrevStage.onclick = () => { activeStageIndex = (activeStageIndex - 1 + state.stages.length) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
+    el.btnNextStage.onclick = () => { activeStageIndex = (activeStageIndex + 1) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
+    el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderAll(); };
     el.btnAddStage.onclick = () => {
       const t = el.newStageInput.value.trim(); if (!t) return;
       const insertIdx = activeStageIndex + 1;
       state.stages.splice(insertIdx, 0, { id: `stg-${Date.now()}`, title: t, items: [] });
-      activeStageIndex = insertIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); el.newStageInput.value = ""; renderStages(); pushState();
+      activeStageIndex = insertIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); el.newStageInput.value = ""; renderAll(); pushState();
     };
     el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
     
