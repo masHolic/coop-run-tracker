@@ -26,25 +26,27 @@
   </header>
   <main>
     <section class="room-bar">
+      <!-- 👇 既存ルームの切替専用（プルダウンのみで完結） -->
       <div class="group">
-        <label for="roomIdInput">RoomID:</label>
-        <input id="roomIdInput" type="text" value="coop-run-tracker-room" placeholder="例: center-12h-run" />
+        <label>ルーム切替:</label>
         <select id="roomSelect"><option value="">ルーム一覧...</option></select>
-        <button id="btnConnectRoom">接続・切替</button>
-        <!-- 👇 新設したルーム削除ボタン -->
+      </div>
+      <!-- 👇 新規ルーム作成専用（ボーダーで区切ってわかりやすく） -->
+      <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
+        <label for="roomIdInput">新規作成(RoomID):</label>
+        <input id="roomIdInput" type="text" placeholder="例: center-12h" style="width:120px;" />
+        <button id="btnConnectRoom" class="small-btn">作成</button>
+      </div>
+      <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
+        <label for="roomTitleInput">タイトル:</label>
+        <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:140px;" />
+        <label for="timerLimitInput">目標(h):</label>
+        <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:48px;" />
+      </div>
+      <div class="group">
         <button id="btnDeleteRoom" class="danger small-btn">ルーム削除</button>
-      </div>
-      <div class="group">
-        <label for="roomTitleInput">ルームタイトル:</label>
-        <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:160px;" />
-      </div>
-      <div class="group">
-        <label for="timerLimitInput">目標時間(h):</label>
-        <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:64px;" />
-      </div>
-      <div class="group">
-        <button id="btnExportJson" class="secondary">JSON保存</button>
-        <button id="btnImportJson" class="secondary">JSON復元</button>
+        <button id="btnExportJson" class="secondary small-btn">JSON保存</button>
+        <button id="btnImportJson" class="secondary small-btn">JSON復元</button>
         <input id="fileInputJson" type="file" accept="application/json" hidden />
       </div>
     </section>
@@ -84,6 +86,7 @@
 
     const app = initializeApp(config);
     const db = getDatabase(app);
+    const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
@@ -113,7 +116,6 @@
       memoInput: document.getElementById("memoInput")
     };
 
-    el.roomIdInput.value = currentRoomId;
     const setSyncStatus = (text, cls = "") => { el.syncStatus.textContent = text; el.syncStatus.className = `sync-status ${cls}`.trim(); };
     const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
 
@@ -135,7 +137,7 @@
     const connectRoom = (roomId) => {
       const cleanId = (roomId || "").trim(); if (!cleanId) return;
       if (activeRef) off(activeRef);
-      currentRoomId = cleanId; localStorage.setItem("coop_room_id", currentRoomId); el.roomIdInput.value = currentRoomId;
+      currentRoomId = cleanId; localStorage.setItem("coop_room_id", currentRoomId);
       activeRef = ref(db, `rooms/${currentRoomId}/state`); setSyncStatus(`接続中...`);
       onValue(activeRef, s => {
         isApplyingRemote = true;
@@ -220,7 +222,14 @@
     };
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); renderProgressBar(); };
 
-    el.btnConnectRoom.onclick = () => connectRoom(el.roomIdInput.value);
+    // 👇 新規ルーム作成ボタン（作成して接続し、入力欄を空にする）
+    el.btnConnectRoom.onclick = () => {
+      const newId = el.roomIdInput.value.trim();
+      if (!newId) return;
+      connectRoom(newId);
+      el.roomIdInput.value = "";
+    };
+
     el.btnStartPause.onclick = () => {
       if (state.timer.running) { state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null; }
       else { state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || getLimitMs()); }
@@ -250,16 +259,13 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
-    // 👇 ルームの全削除処理（データベース削除 & 初期避難）
     el.btnDeleteRoom.onclick = async () => {
       if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
       try {
         await set(ref(db, `rooms/${currentRoomId}`), null);
         alert("ルームデータを削除しました。初期ルームに移動します。");
         connectRoom("coop-run-tracker-room");
-      } catch (e) {
-        alert("エラーが発生しました。");
-      }
+      } catch (e) { alert("エラーが発生しました。"); }
     };
 
     el.btnExportJson.onclick = () => {
@@ -284,7 +290,8 @@
         });
       }
     });
-    el.roomSelect.onchange = e => { if (e.target.value) { el.roomIdInput.value = e.target.value; connectRoom(e.target.value); } };
+    // 👇 既存ルーム一覧から選択されたら、自動的に切替を実行
+    el.roomSelect.onchange = e => { if (e.target.value) { connectRoom(e.target.value); } };
 
     el.btnToggleMode.onclick = () => {
       isPlayMode = !isPlayMode;
