@@ -33,6 +33,7 @@
           <select id="roomSelect"><option value="">ルーム一覧...</option></select>
         </div>
         <div class="group">
+          <!-- 👇 「ルーム削除」ボタン -->
           <button id="btnDeleteRoom" class="danger small-btn">ルーム削除</button>
           <button id="btnExportJson" class="secondary small-btn">JSON保存</button>
           <button id="btnImportJson" class="secondary small-btn">JSON復元</button>
@@ -43,7 +44,8 @@
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
-          <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:140px;" />
+          <!-- 👇 プレースホルダーを完全統一 -->
+          <input id="roomTitleInput" type="text" placeholder="タイトルを入力..." style="width:140px;" />
         </div>
         <div>
           <label for="timerLimitInput">目標(h):</label>
@@ -64,6 +66,7 @@
       </div>
       <div class="group">
         <button id="btnToggleView" class="secondary small-btn">表示切替: 全ステージ</button>
+        <!-- 👇 プレースホルダーを完全統一 -->
         <input id="newStageInput" type="text" placeholder="ステージ名を入力..." />
         <button id="btnAddStage" class="small-btn">ステージ追加</button>
       </div>
@@ -75,7 +78,8 @@
         <strong>共有メモ</strong>
         <span class="badge">リアルタイム同期</span>
       </div>
-      <textarea id="memoInput" placeholder="メモを入力してください..."></textarea>
+      <!-- 👇 プレースホルダーを完全統一 -->
+      <textarea id="memoInput" placeholder="メモを入力..."></textarea>
     </section>
   </main>
   <script type="module">
@@ -97,6 +101,7 @@
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
+      // 👇 「項目」を「タスク」に文言統一
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
 
@@ -201,7 +206,8 @@
         card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
         const doneCount = (stage.items || []).filter(it => it.done).length;
 
-        card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="項目を追加..." required><button type="submit">追加</button></form>`;
+        // 👇 「削除」ボタンを「ステージ削除」に、プレースホルダーを「タスクを入力...」に、ボタンを「タスク追加」に文言変更
+        card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
         card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); };
         card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderStages(); pushState(); };
@@ -266,11 +272,10 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
-    // 👇 削除を実行する「直前」に、現在アクティブなデータベース監視を完全にオフにする処理を追加！
     el.btnDeleteRoom.onclick = async () => {
       if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
       try {
-        if (activeRef) off(activeRef); // 👈 ここで監視（リスナー）を解除！
+        if (activeRef) off(activeRef);
         await set(ref(db, `rooms/${currentRoomId}`), null);
         alert("ルームデータを削除しました。初期ルームに移動します。");
         connectRoom("coop-run-tracker-room");
