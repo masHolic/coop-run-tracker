@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Coop Run Tracker</title>
   <style>
-    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; max-width: 800px; margin: 20px auto; padding: 0 10px; }
+    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; max-width: 800px; margin: 20px auto; padding: 10px; }
     header, .bar, .card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
     header { display: flex; justify-content: space-between; align-items: center; }
     .timer { font-size: 1.6rem; font-weight: bold; }
@@ -28,12 +28,11 @@
   </header>
   <main>
     <div class="bar">
-      <label>部屋ID:</label> <input id="room" value="default-room">
-      <button id="conn">切替</button>
+      <label>部屋ID:</label> <input id="room" value="default-room"> <button id="conn">切替</button>
     </div>
     <div id="stages"></div>
     <div class="bar">
-      <input id="newStg" placeholder="新規ステージ名"> <button id="addStg">ステージ追加</button>
+      <input id="newStg" placeholder="新規ステージ名"> <button id="addStg">追加</button>
     </div>
     <h3>共有メモ</h3>
     <textarea id="memo" style="width:100%; height:80px;"></textarea>
@@ -82,4 +81,36 @@
       activeRef = ref(db, `rooms/${id}/state`);
       onValue(activeRef, s => {
         isRemote = true;
-        state = s.exists() ? s.val() : { memo: "", timer: { running: false, remainingMs: 43200000 }, stages:
+        state = s.exists() ? s.val() : { memo: "", timer: { running: false, remainingMs: 43200000 }, stages: [{ title: "第1ステージ", items: [{ text: "初期タスク", done: false }] }] };
+        render();
+        isRemote = false;
+      });
+    };
+
+    window.toggle = (s, i) => { state.stages[s].items[i].done = !state.stages[s].items[i].done; render(); push(); };
+    window.delItem = (s, i) => { state.stages[s].items.splice(i, 1); render(); push(); };
+    window.delStg = (s) => { state.stages.splice(s, 1); render(); push(); };
+    window.addItem = (e, s) => { e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return; if(!state.stages[s].items) state.stages[s].items = []; state.stages[s].items.push({ text: t.value, done: false }); t.value=""; render(); push(); };
+
+    document.getElementById("addStg").onclick = () => { const t = document.getElementById("newStg"); if (!t.value.trim()) return; state.stages.push({ title: t.value, items: [] }); t.value=""; render(); push(); };
+    document.getElementById("conn").onclick = () => connect(document.getElementById("room").value);
+    document.getElementById("memo").oninput = (e) => { state.memo = e.target.value; push(); };
+
+    const getRem = () => state.timer.running ? state.timer.end - Date.now() : state.timer.remainingMs;
+    setInterval(() => {
+      const rem = getRem();
+      const s = Math.max(0, Math.floor(rem / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      document.getElementById("time").textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }, 250);
+
+    document.getElementById("play").onclick = () => {
+      if (state.timer.running) { state.timer.remainingMs = getRem(); state.timer.running = false; }
+      else { state.timer.running = true; state.timer.end = Date.now() + state.timer.remainingMs; }
+      push();
+    };
+    document.getElementById("reset").onclick = () => { state.timer.running = false; state.timer.remainingMs = 43200000; push(); };
+
+    connect(curRoom);
+  </script>
+</body>
+</html>
