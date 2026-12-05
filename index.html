@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coop Run Tracker</title>
-  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:12px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:100px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer{display:none!important}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}</style>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Coop Run Tracker</title>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0}.title-group h1{margin:0;font-size:1.4rem;font-weight:700}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:12px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.85rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:4px;display:flex;flex-direction:column;gap:4px;flex-grow:1;width:100%;overflow-y:auto}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}.stages-grid:not(.single-view) .stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:6px}.stage-title{margin:0;font-size:0.95rem}.badge{font-size:0.75rem;padding:1px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-2);padding:3px 6px;border-radius:4px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;font-size:0.85rem}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:4px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button,body.play-mode #btnResetTimer{display:none!important}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;gap:4px;flex-grow:1}.memo-panel strong{font-size:0.75rem;color:var(--muted)}.memo-panel textarea{flex-grow:1;resize:none;min-height:100px;font-size:0.85rem}</style>
 </head>
 <body>
   <header>
@@ -58,10 +56,8 @@
         <button id="btnAddStage">ステージ追加</button>
       </div>
     </section>
-    <!-- 👇 新設した全体の進捗率を示すプログレスバー -->
-    <div id="progressContainer" style="background:var(--panel-2); border:1px solid var(--border); border-radius:6px; height:6px; overflow:hidden; width:100%; margin-top:-2px;">
-      <div id="progressBar" style="background:linear-gradient(90deg, var(--accent), var(--accent-2)); height:100%; width:0%; transition:width 0.3s ease;"></div>
-    </div>
+    <!-- 👇 ステージ数に応じて自動分割されるプログレスコンテナ -->
+    <div id="progressContainer" style="display:flex; gap:4px; width:100%; height:6px; margin-top:-2px;"></div>
     <section id="stagesContainer" class="stages-grid"></section>
     <section class="memo-panel">
       <div class="stage-header">
@@ -85,6 +81,7 @@
 
     const app = initializeApp(config);
     const db = getDatabase(app);
+    const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
@@ -104,7 +101,7 @@
       roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
       roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
-      timerLimitInput: document.getElementById("timerLimitInput"), progressBar: document.getElementById("progressBar"),
+      timerLimitInput: document.getElementById("timerLimitInput"), progressContainer: document.getElementById("progressContainer"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -115,7 +112,6 @@
 
     el.roomIdInput.value = currentRoomId;
     const setSyncStatus = (text, cls = "") => { el.syncStatus.textContent = text; el.syncStatus.className = `sync-status ${cls}`.trim(); };
-
     const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
 
     const normalizeState = (raw) => {
@@ -157,17 +153,25 @@
       el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
     };
 
-    // 👇 全体の進捗状況（タスクのクリア割合）を計算してバーを更新する処理
+    // 👇 各ステージで分割され、ステージ毎に個別に芯が伸びるプログレスバー
     const renderProgressBar = () => {
-      let total = 0, done = 0;
+      el.progressContainer.innerHTML = "";
       state.stages.forEach(s => {
-        (s.items || []).forEach(it => {
-          total++;
-          if (it.done) done++;
-        });
+        const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
+        const pct = total > 0 ? (done / total) * 100 : 0;
+        
+        const segment = document.createElement("div");
+        segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
+        segment.style.borderRadius = "3px"; segment.style.overflow = "hidden";
+        segment.style.height = "100%"; segment.style.border = "1px solid var(--border)";
+        
+        const fill = document.createElement("div");
+        fill.style.height = "100%"; fill.style.width = `${pct}%`;
+        fill.style.background = pct === 100 ? "var(--accent-2)" : "var(--accent)";
+        fill.style.transition = "width 0.3s ease";
+        
+        segment.appendChild(fill); el.progressContainer.appendChild(segment);
       });
-      const pct = total > 0 ? (done / total) * 100 : 0;
-      el.progressBar.style.width = `${pct}%`;
     };
 
     const renderStages = () => {
@@ -215,8 +219,6 @@
       if (document.activeElement !== el.roomTitleInput) el.roomTitleInput.value = state.roomTitle || "";
       if (document.activeElement !== el.timerLimitInput) el.timerLimitInput.value = state.timerLimit || 12;
     };
-    
-    // 👇 renderProgressBarを全体描画プロセスに統合
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); renderProgressBar(); };
 
     el.btnConnectRoom.onclick = () => connectRoom(el.roomIdInput.value);
