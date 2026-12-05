@@ -1,41 +1,56 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coop Run Tracker</title>
-  <style>
-    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; max-width: 800px; margin: 20px auto; padding: 10px; }
-    header, .bar, .card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
-    header { display: flex; justify-content: space-between; align-items: center; }
-    .timer { font-size: 1.6rem; font-weight: bold; }
-    button { background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
-    input, textarea { background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px; }
-    .item-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 6px; margin: 5px 0; border-radius: 4px; }
-    .done { text-decoration: line-through; opacity: 0.5; }
-  </style>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}.title-group h1{margin:0;font-size:1.1rem}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:8px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.9rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:8px}.stage-title{margin:0;font-size:1rem}.badge{font-size:0.78rem;padding:2px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:6px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:6px}.add-row input{flex:1}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:3px 8px;font-size:0.78rem}</style>
 </head>
 <body>
   <header>
-    <div>
-      <h1 style="margin:0; font-size:1.4rem;">Coop Run Tracker</h1>
-      <span id="sync" style="font-size:0.8rem; color:#10b981;">接続中...</span>
+    <div class="title-group">
+      <h1>Coop Run Tracker</h1>
+      <div id="syncStatus" class="sync-status">初期化中...</div>
     </div>
-    <div class="timer">
-      <span id="time">12:00:00</span>
-      <button id="play">開始</button>
-      <button id="reset">リセット</button>
+    <div class="timer-box">
+      <div id="timerDisplay" class="timer-display">12:00:00</div>
+      <button id="btnStartPause" class="success">開始</button>
+      <button id="btnResetTimer" class="secondary">12hリセット</button>
     </div>
   </header>
   <main>
-    <div class="bar">
-      <label>部屋ID:</label> <input id="room" value="default-room"> <button id="conn">切替</button>
-    </div>
-    <div id="stages"></div>
-    <div class="bar">
-      <input id="newStg" placeholder="新規ステージ名"> <button id="addStg">追加</button>
-    </div>
-    <h3>共有メモ</h3>
-    <textarea id="memo" style="width:100%; height:80px;"></textarea>
+    <section class="room-bar">
+      <div class="group">
+        <label for="roomIdInput">同期ルームID:</label>
+        <input id="roomIdInput" type="text" value="coop-run-tracker-room" />
+        <button id="btnConnectRoom">接続・切替</button>
+      </div>
+      <div class="group">
+        <button id="btnExportJson" class="secondary">JSON保存</button>
+        <button id="btnImportJson" class="secondary">JSON復元</button>
+        <input id="fileInputJson" type="file" accept="application/json" hidden />
+      </div>
+    </section>
+    <section class="stage-nav">
+      <div class="group">
+        <button id="btnPrevStage" class="secondary">◀ 前のステージ</button>
+        <span id="currentStageLabel" class="badge">ステージ 1 / 1</span>
+        <button id="btnNextStage" class="secondary">次のステージ ▶</button>
+      </div>
+      <div class="group">
+        <button id="btnToggleView" class="secondary">表示切替: 全ステージ</button>
+        <input id="newStageInput" type="text" placeholder="新規ステージ名を追加" />
+        <button id="btnAddStage">ステージ追加</button>
+      </div>
+    </section>
+    <section id="stagesContainer" class="stages-grid"></section>
+    <section class="memo-panel">
+      <div class="stage-header">
+        <strong>共有メモ（2人同期）</strong>
+        <span class="badge">自動同期</span>
+      </div>
+      <textarea id="memoInput" placeholder="メモを入力してください..."></textarea>
+    </section>
   </main>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -51,66 +66,145 @@
 
     const app = initializeApp(config);
     const db = getDatabase(app);
-    let state = { timer: { running: false, remainingMs: 43200000 }, stages: [] };
-    let curRoom = "default-room", activeRef, isRemote = false;
+    const DURATION_MS = 12 * 60 * 60 * 1000;
 
-    const push = () => !isRemote && activeRef && set(activeRef, state);
-
-    const render = () => {
-      document.getElementById("memo").value = state.memo || "";
-      const container = document.getElementById("stages");
-      container.innerHTML = "";
-      state.stages.forEach((stg, sIdx) => {
-        const div = document.createElement("div");
-        div.className = "card";
-        div.innerHTML = `<h3>${stg.title} <button onclick="window.delStg(${sIdx})">削除</button></h3><div id="items-${sIdx}"></div><form onsubmit="window.addItem(event, ${sIdx})"><input placeholder="タスク追加"><button>追加</button></form>`;
-        const itemCont = div.querySelector(`#items-${sIdx}`);
-        stg.items?.forEach((it, iIdx) => {
-          const row = document.createElement("div");
-          row.className = `item-row ${it.done ? "done" : ""}`;
-          row.innerHTML = `<label><input type="checkbox" ${it.done ? "checked" : ""} onchange="window.toggle(${sIdx}, ${iIdx})"> ${it.text}</label> <button onclick="window.delItem(${sIdx}, ${iIdx})">×</button>`;
-          itemCont.appendChild(row);
-        });
-        container.appendChild(div);
-      });
+    const DEFAULT_STATE = {
+      updatedAt: Date.now(), activeStageIndex: 0, singleView: false, memo: "",
+      timer: { running: false, remainingMs: DURATION_MS, endTimestamp: null },
+      stages: [
+        { id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }
+      ]
     };
 
-    const connect = (id) => {
+    let currentRoomId = localStorage.getItem("coop_room_id") || "coop-run-tracker-room";
+    let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
+
+    const el = {
+      syncStatus: document.getElementById("syncStatus"), timerDisplay: document.getElementById("timerDisplay"),
+      btnStartPause: document.getElementById("btnStartPause"), btnResetTimer: document.getElementById("btnResetTimer"),
+      roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
+      btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
+      fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
+      btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
+      btnToggleView: document.getElementById("btnToggleView"), newStageInput: document.getElementById("newStageInput"),
+      btnAddStage: document.getElementById("btnAddStage"), stagesContainer: document.getElementById("stagesContainer"),
+      memoInput: document.getElementById("memoInput")
+    };
+
+    el.roomIdInput.value = currentRoomId;
+    const setSyncStatus = (text, cls = "") => { el.syncStatus.textContent = text; el.syncStatus.className = `sync-status ${cls}`.trim(); };
+
+    const normalizeState = (raw) => {
+      const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
+      if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
+      merged.activeStageIndex = Math.max(0, Math.min(merged.activeStageIndex || 0, merged.stages.length - 1));
+      return merged;
+    };
+
+    const pushState = async () => {
+      if (isApplyingRemote || !activeRef) return;
+      state.updatedAt = Date.now();
+      try { await set(activeRef, state); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); }
+      catch (e) { setSyncStatus("同期エラー", "err"); }
+    };
+
+    const connectRoom = (roomId) => {
+      const cleanId = (roomId || "").trim(); if (!cleanId) return;
       if (activeRef) off(activeRef);
-      curRoom = id;
-      activeRef = ref(db, `rooms/${id}/state`);
+      currentRoomId = cleanId; localStorage.setItem("coop_room_id", currentRoomId); el.roomIdInput.value = currentRoomId;
+      activeRef = ref(db, `rooms/${currentRoomId}/state`); setSyncStatus(`接続中...`);
       onValue(activeRef, s => {
-        isRemote = true;
-        state = s.exists() ? s.val() : { memo: "", timer: { running: false, remainingMs: 43200000 }, stages: [{ title: "第1ステージ", items: [{ text: "初期タスク", done: false }] }] };
-        render();
-        isRemote = false;
+        isApplyingRemote = true;
+        try { state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE); if (!s.exists()) pushState(); renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); }
+        finally { isApplyingRemote = false; }
+      }, () => setSyncStatus("接続エラー", "err"));
+    };
+
+    const getRemainingMs = () => state.timer.running && typeof state.timer.endTimestamp === "number" ? state.timer.endTimestamp - Date.now() : state.timer.remainingMs || DURATION_MS;
+    const formatDuration = (ms) => {
+      const s = Math.max(0, Math.floor(Math.abs(ms) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      return `${ms < 0 ? "-" : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const renderTimer = () => {
+      const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
+      el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
+      el.btnStartPause.textContent = state.timer.running ? "一時停止" : "開始";
+    };
+
+    const renderStages = () => {
+      const total = state.stages.length, idx = state.activeStageIndex;
+      el.currentStageLabel.textContent = `ステージ ${idx + 1} / ${total}`;
+      el.btnToggleView.textContent = state.singleView ? "表示切替: 1ステージ" : "表示切替: 全ステージ";
+      el.stagesContainer.className = `stages-grid ${state.singleView ? "single-view" : ""}`;
+      el.stagesContainer.innerHTML = "";
+
+      const list = state.singleView ? [{ stage: state.stages[idx], stageIdx: idx }] : state.stages.map((s, i) => ({ stage: s, stageIdx: i }));
+      list.forEach(({ stage, stageIdx }) => {
+        if (!stage) return;
+        const card = document.createElement("article");
+        card.className = `stage-card ${stageIdx === idx ? "active" : ""}`;
+        const doneCount = (stage.items || []).filter(it => it.done).length;
+
+        card.innerHTML = `<div class="stage-header"><h2 class="stage-title">${stage.title}</h2><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="項目を追加..." required><button type="submit">追加</button></form>`;
+
+        card.querySelector(`#sel-${stageIdx}`).onclick = () => { state.activeStageIndex = stageIdx; renderStages(); pushState(); };
+        card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 1) return; state.stages.splice(stageIdx, 1); state.activeStageIndex = Math.max(0, state.activeStageIndex - 1); renderStages(); pushState(); };
+
+        const ul = card.querySelector(`#list-${stageIdx}`);
+        (stage.items || []).forEach((item, itemIdx) => {
+          const li = document.createElement("li"); li.className = "item-row";
+          li.innerHTML = `<label class="item-label ${item.done ? "done" : ""}"><input type="checkbox" ${item.done ? "checked" : ""}><span>${item.text}</span></label><button class="secondary small-btn">×</button>`;
+          li.querySelector("input").onchange = (e) => { item.done = e.target.checked; renderStages(); pushState(); };
+          li.querySelector("button").onclick = () => { stage.items.splice(itemIdx, 1); renderStages(); pushState(); };
+          ul.appendChild(li);
+        });
+
+        card.querySelector(`#add-form-${stageIdx}`).onsubmit = (e) => {
+          e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return;
+          if (!stage.items) stage.items = [];
+          stage.items.push({ id: `i-${Date.now()}`, text: t.value.trim(), done: false });
+          t.value = ""; renderStages(); pushState();
+        };
+        el.stagesContainer.appendChild(card);
       });
     };
 
-    window.toggle = (s, i) => { state.stages[s].items[i].done = !state.stages[s].items[i].done; render(); push(); };
-    window.delItem = (s, i) => { state.stages[s].items.splice(i, 1); render(); push(); };
-    window.delStg = (s) => { state.stages.splice(s, 1); render(); push(); };
-    window.addItem = (e, s) => { e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return; if(!state.stages[s].items) state.stages[s].items = []; state.stages[s].items.push({ text: t.value, done: false }); t.value=""; render(); push(); };
+    const renderMemo = () => { if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; };
+    const renderAll = () => { renderTimer(); renderStages(); renderMemo(); };
 
-    document.getElementById("addStg").onclick = () => { const t = document.getElementById("newStg"); if (!t.value.trim()) return; state.stages.push({ title: t.value, items: [] }); t.value=""; render(); push(); };
-    document.getElementById("conn").onclick = () => connect(document.getElementById("room").value);
-    document.getElementById("memo").oninput = (e) => { state.memo = e.target.value; push(); };
-
-    const getRem = () => state.timer.running ? state.timer.end - Date.now() : state.timer.remainingMs;
-    setInterval(() => {
-      const rem = getRem();
-      const s = Math.max(0, Math.floor(rem / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-      document.getElementById("time").textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }, 250);
-
-    document.getElementById("play").onclick = () => {
-      if (state.timer.running) { state.timer.remainingMs = getRem(); state.timer.running = false; }
-      else { state.timer.running = true; state.timer.end = Date.now() + state.timer.remainingMs; }
-      push();
+    el.btnConnectRoom.onclick = () => connectRoom(el.roomIdInput.value);
+    el.btnStartPause.onclick = () => {
+      if (state.timer.running) { state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null; }
+      else { state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || DURATION_MS); }
+      renderTimer(); pushState();
     };
-    document.getElementById("reset").onclick = () => { state.timer.running = false; state.timer.remainingMs = 43200000; push(); };
+    el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = DURATION_MS; state.timer.endTimestamp = null; renderTimer(); pushState(); };
+    el.btnPrevStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex - 1 + state.stages.length) % state.stages.length; renderStages(); pushState(); };
+    el.btnNextStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex + 1) % state.stages.length; renderStages(); pushState(); };
+    el.btnToggleView.onclick = () => { state.singleView = !state.singleView; renderStages(); pushState(); };
+    el.btnAddStage.onclick = () => {
+      const t = el.newStageInput.value.trim(); if (!t) return;
+      state.stages.push({ id: `stg-${Date.now()}`, title: t, items: [] });
+      state.activeStageIndex = state.stages.length - 1; el.newStageInput.value = ""; renderStages(); pushState();
+    };
+    el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
 
-    connect(curRoom);
+    el.btnExportJson.onclick = () => {
+      const payload = { ...state, timer: { running: false, remainingMs: getRemainingMs(), endTimestamp: null } };
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      a.download = `coop-run-${currentRoomId}.json`; a.click();
+    };
+    el.btnImportJson.onclick = () => el.fileInputJson.click();
+    el.fileInputJson.onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try { state = normalizeState(JSON.parse(await f.text())); renderAll(); await pushState(); } catch (err) { alert("JSONエラー"); }
+      e.target.value = "";
+    };
+
+    setInterval(renderTimer, 250);
+    connectRoom(currentRoomId);
   </script>
 </body>
 </html>
+
