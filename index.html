@@ -18,7 +18,6 @@
     </div>
     <div class="timer-box">
       <div id="timerDisplay" class="timer-display">12:00:00</div>
-      <!-- 👇 計測開始とリセットボタンを縦に並べるためのコンテナ -->
       <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
         <button id="btnStartPause" class="success small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">計測開始</button>
         <button id="btnResetTimer" class="secondary small-btn" style="padding:2px 8px; font-size:0.75rem; min-width:68px;">リセット</button>
@@ -35,7 +34,12 @@
       </div>
       <div class="group">
         <label for="roomTitleInput">ルームタイトル:</label>
-        <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:200px;" />
+        <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:160px;" />
+      </div>
+      <!-- 👇 目標制限時間（時間）の入力欄を追加 -->
+      <div class="group">
+        <label for="timerLimitInput">目標時間(h):</label>
+        <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:64px;" />
       </div>
       <div class="group">
         <button id="btnExportJson" class="secondary">JSON保存</button>
@@ -78,11 +82,10 @@
 
     const app = initializeApp(config);
     const db = getDatabase(app);
-    const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
-      updatedAt: Date.now(), activeStageIndex: 0, memo: "", roomTitle: "Coop Run Tracker",
-      timer: { running: false, remainingMs: DURATION_MS, endTimestamp: null },
+      updatedAt: Date.now(), activeStageIndex: 0, memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
+      timer: { running: false, remainingMs: 43200000, endTimestamp: null },
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
 
@@ -97,6 +100,7 @@
       roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
       roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
+      timerLimitInput: document.getElementById("timerLimitInput"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -108,11 +112,13 @@
     el.roomIdInput.value = currentRoomId;
     const setSyncStatus = (text, cls = "") => { el.syncStatus.textContent = text; el.syncStatus.className = `sync-status ${cls}`.trim(); };
 
+    const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
+
     const normalizeState = (raw) => {
       const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
       if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
       merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
-      merged.activeStageIndex = Math.max(0, Math.min(merged.activeStageIndex || 0, merged.stages.length - 1));
+      merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
       return merged;
     };
 
@@ -135,7 +141,7 @@
       }, () => setSyncStatus("接続エラー", "err"));
     };
 
-    const getRemainingMs = () => state.timer.running && typeof state.timer.endTimestamp === "number" ? state.timer.endTimestamp - Date.now() : state.timer.remainingMs || DURATION_MS;
+    const getRemainingMs = () => state.timer.running && typeof state.timer.endTimestamp === "number" ? state.timer.endTimestamp - Date.now() : state.timer.remainingMs || getLimitMs();
     const formatDuration = (ms) => {
       const s = Math.max(0, Math.floor(Math.abs(ms) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
       return `${ms < 0 ? "-" : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -189,16 +195,17 @@
       if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; 
       el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
       if (document.activeElement !== el.roomTitleInput) el.roomTitleInput.value = state.roomTitle || "";
+      if (document.activeElement !== el.timerLimitInput) el.timerLimitInput.value = state.timerLimit || 12;
     };
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); };
 
     el.btnConnectRoom.onclick = () => connectRoom(el.roomIdInput.value);
     el.btnStartPause.onclick = () => {
       if (state.timer.running) { state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null; }
-      else { state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || DURATION_MS); }
+      else { state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || getLimitMs()); }
       renderTimer(); pushState();
     };
-    el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = DURATION_MS; state.timer.endTimestamp = null; renderTimer(); pushState(); };
+    el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null; renderTimer(); pushState(); };
     el.btnPrevStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex - 1 + state.stages.length) % state.stages.length; renderStages(); pushState(); };
     el.btnNextStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex + 1) % state.stages.length; renderStages(); pushState(); };
     el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderStages(); };
@@ -213,6 +220,18 @@
     el.roomTitleInput.oninput = () => {
       state.roomTitle = el.roomTitleInput.value;
       el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
+      clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
+    };
+
+    // 👇 タイマー制限時間の自動更新処理
+    el.timerLimitInput.oninput = () => {
+      const val = parseInt(el.timerLimitInput.value, 10);
+      if (isNaN(val) || val <= 0) return;
+      state.timerLimit = val;
+      if (!state.timer.running) {
+        state.timer.remainingMs = getLimitMs();
+        renderTimer();
+      }
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
