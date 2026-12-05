@@ -9,13 +9,11 @@
 <body>
   <header>
     <div class="title-group">
-      <!-- 👇 ルームのカスタムタイトル（動的） -->
       <h1 id="roomTitleDisplay">Coop Run Tracker</h1>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; font-size:0.8rem; color:var(--muted);">
         <span>Coop Run Tracker</span>
         <span id="syncStatus" class="sync-status">初期化中...</span>
-        <span id="modeStatus">📝 編集モード中</span>
-        <button id="btnToggleMode" class="secondary small-btn" style="padding:2px 8px; margin-left:4px;">モード切替</button>
+        <button id="btnToggleMode" class="secondary small-btn" style="padding:2px 8px; margin-left:4px;">📝 編集モード中</button>
       </div>
     </div>
     <div class="timer-box">
@@ -32,7 +30,6 @@
         <select id="roomSelect"><option value="">ルーム一覧...</option></select>
         <button id="btnConnectRoom">接続・切替</button>
       </div>
-      <!-- 👇 タイトルの編集欄（編集モード中のみ表示） -->
       <div class="group">
         <label for="roomTitleInput">ルームタイトル:</label>
         <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:200px;" />
@@ -97,7 +94,6 @@
       roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
       roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
-      modeStatus: document.getElementById("modeStatus"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -211,7 +207,6 @@
     };
     el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
     
-    // 👇 ルームタイトル入力の監視
     el.roomTitleInput.oninput = () => {
       state.roomTitle = el.roomTitleInput.value;
       el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
@@ -245,9 +240,9 @@
     el.btnToggleMode.onclick = () => {
       isPlayMode = !isPlayMode;
       document.body.classList.toggle("play-mode", isPlayMode);
-      el.btnToggleMode.textContent = isPlayMode ? "モード切替 (🎮 プレイ)" : "モード切替 (📝 編集)";
+      // 👇 ボタン表示を以前のコンパクトな記述に戻しました
+      el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
       el.btnToggleMode.className = isPlayMode ? "success small-btn" : "secondary small-btn";
-      el.modeStatus.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
     };
 
     setInterval(renderTimer, 250);
