@@ -4,15 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coop Run Tracker</title>
-  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}.title-group h1{margin:0;font-size:1.1rem}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:8px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.9rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:8px}.stage-title{margin:0;font-size:1rem}.badge{font-size:0.78rem;padding:2px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:6px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:6px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button{display:none!important}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;gap:4px}.memo-panel strong{font-size:0.75rem;color:var(--muted)}</style>
+  <style>:root{--bg:#0f172a;--panel:#1e293b;--panel-2:#0b1120;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#22c55e;--danger:#ef4444;--border:#334155}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}.title-group h1{margin:0;font-size:1.4rem;font-weight:700}.sync-status{font-size:0.8rem;color:var(--muted)}.sync-status.ok{color:var(--accent-2)}.sync-status.err{color:var(--danger)}.timer-box{display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:8px 12px;border-radius:8px;border:1px solid var(--border)}.timer-display{font-family:monospace;font-size:1.4rem;font-weight:700;min-width:110px;text-align:center}.timer-display.warn{color:#facc15}.timer-display.over{color:var(--danger)}button,input,textarea,select{font-family:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.9rem}button{cursor:pointer;background:#2563eb;border-color:#3b82f6;font-weight:600}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel-2);border-color:var(--border)}button.danger{background:#991b1b;border-color:var(--danger)}button.success{background:#15803d;border-color:var(--accent-2)}main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}.room-bar,.stage-nav{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.stages-grid.single-view{grid-template-columns:1fr}.stage-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.stage-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.stage-header{display:flex;justify-content:space-between;align-items:center;gap:8px}.stage-title{margin:0;font-size:1rem}.badge{font-size:0.78rem;padding:2px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}.item-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:6px;border:1px solid #1e293b}.item-label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer}.item-label.done span{text-decoration:line-through;color:var(--muted)}.add-row{display:flex;gap:6px}.add-row input{flex:1};textarea{width:100%;min-height:110px;resize:vertical}.small-btn{padding:4px 10px;font-size:0.78rem}body.play-mode .room-bar,body.play-mode .add-row,body.play-mode #newStageInput,body.play-mode #btnAddStage,body.play-mode .stage-card button{display:none!important}.memo-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;gap:4px}.memo-panel strong{font-size:0.75rem;color:var(--muted)}</style>
 </head>
 <body>
   <header>
     <div class="title-group">
-      <h1>Coop Run Tracker</h1>
-      <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
-        <div id="syncStatus" class="sync-status">初期化中...</div>
-        <button id="btnToggleMode" class="secondary small-btn" style="padding:2px 8px;">📝 編集モード中</button>
+      <!-- 👇 ルームのカスタムタイトル（動的） -->
+      <h1 id="roomTitleDisplay">Coop Run Tracker</h1>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; font-size:0.8rem; color:var(--muted);">
+        <span>Coop Run Tracker</span>
+        <span id="syncStatus" class="sync-status">初期化中...</span>
+        <span id="modeStatus">📝 編集モード中</span>
+        <button id="btnToggleMode" class="secondary small-btn" style="padding:2px 8px; margin-left:4px;">モード切替</button>
       </div>
     </div>
     <div class="timer-box">
@@ -24,11 +27,15 @@
   <main>
     <section class="room-bar">
       <div class="group">
-        <!-- 👇 ラベルを「RoomID:」に変更し、自然に英数コードを促すプレースホルダーを設定 -->
         <label for="roomIdInput">RoomID:</label>
         <input id="roomIdInput" type="text" value="coop-run-tracker-room" placeholder="例: center-12h-run" />
         <select id="roomSelect"><option value="">ルーム一覧...</option></select>
         <button id="btnConnectRoom">接続・切替</button>
+      </div>
+      <!-- 👇 タイトルの編集欄（編集モード中のみ表示） -->
+      <div class="group">
+        <label for="roomTitleInput">ルームタイトル:</label>
+        <input id="roomTitleInput" type="text" placeholder="例: ARK文明開化RTA" style="width:200px;" />
       </div>
       <div class="group">
         <button id="btnExportJson" class="secondary">JSON保存</button>
@@ -74,7 +81,7 @@
     const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
-      updatedAt: Date.now(), activeStageIndex: 0, memo: "",
+      updatedAt: Date.now(), activeStageIndex: 0, memo: "", roomTitle: "Coop Run Tracker",
       timer: { running: false, remainingMs: DURATION_MS, endTimestamp: null },
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
@@ -89,6 +96,8 @@
       btnStartPause: document.getElementById("btnStartPause"), btnResetTimer: document.getElementById("btnResetTimer"),
       roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
+      roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
+      modeStatus: document.getElementById("modeStatus"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -103,6 +112,7 @@
     const normalizeState = (raw) => {
       const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
       if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
+      merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
       merged.activeStageIndex = Math.max(0, Math.min(merged.activeStageIndex || 0, merged.stages.length - 1));
       return merged;
     };
@@ -176,7 +186,11 @@
       });
     };
 
-    const renderMemo = () => { if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; };
+    const renderMemo = () => { 
+      if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; 
+      el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
+      if (document.activeElement !== el.roomTitleInput) el.roomTitleInput.value = state.roomTitle || "";
+    };
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); };
 
     el.btnConnectRoom.onclick = () => connectRoom(el.roomIdInput.value);
@@ -188,12 +202,7 @@
     el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = DURATION_MS; state.timer.endTimestamp = null; renderTimer(); pushState(); };
     el.btnPrevStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex - 1 + state.stages.length) % state.stages.length; renderStages(); pushState(); };
     el.btnNextStage.onclick = () => { state.activeStageIndex = (state.activeStageIndex + 1) % state.stages.length; renderStages(); pushState(); };
-    el.btnToggleView.onclick = () => {
-      singleView = !singleView;
-      localStorage.setItem("coop_single_view", singleView);
-      renderStages();
-    };
-    
+    el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderStages(); };
     el.btnAddStage.onclick = () => {
       const t = el.newStageInput.value.trim(); if (!t) return;
       const insertIdx = state.activeStageIndex + 1;
@@ -201,6 +210,13 @@
       state.activeStageIndex = insertIdx; el.newStageInput.value = ""; renderStages(); pushState();
     };
     el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
+    
+    // 👇 ルームタイトル入力の監視
+    el.roomTitleInput.oninput = () => {
+      state.roomTitle = el.roomTitleInput.value;
+      el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
+      clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
+    };
 
     el.btnExportJson.onclick = () => {
       const payload = { ...state, timer: { running: false, remainingMs: getRemainingMs(), endTimestamp: null } };
@@ -215,7 +231,7 @@
     };
 
     onValue(ref(db, "rooms"), sn => {
-      const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧から選択...</option>';
+      const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
       if (sn.exists()) {
         Object.keys(sn.val()).forEach(id => {
           const o = document.createElement("option"); o.value = id; o.textContent = id;
@@ -229,8 +245,9 @@
     el.btnToggleMode.onclick = () => {
       isPlayMode = !isPlayMode;
       document.body.classList.toggle("play-mode", isPlayMode);
-      el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
+      el.btnToggleMode.textContent = isPlayMode ? "モード切替 (🎮 プレイ)" : "モード切替 (📝 編集)";
       el.btnToggleMode.className = isPlayMode ? "success small-btn" : "secondary small-btn";
+      el.modeStatus.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
     };
 
     setInterval(renderTimer, 250);
