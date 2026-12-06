@@ -129,7 +129,7 @@
 
     const normalizeState = (raw) => {
       const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
-      if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
+      if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
       merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
       merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
       return merged;
