@@ -94,13 +94,13 @@
     const db = getDatabase(app);
     const DURATION_MS = 12 * 60 * 60 * 1000;
 
+    // 👇 新規作成時に1ステージ目が強制作成されるのを防ぐため、 DEFAULT_STATE 内の stages を完全に空に設定
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
-      stages: [] // 👈 ここを空配列「[]」に！
+      stages: []
     };
 
-    // 👇 初回アクセス時はデフォルトお部屋（coop-run-tracker-room）を強制せず、「空（未選択）」で始めます
     let currentRoomId = localStorage.getItem("coop_room_id") || "";
     let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
     let singleView = localStorage.getItem("coop_single_view") === "true";
@@ -129,6 +129,7 @@
 
     const normalizeState = (raw) => {
       const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
+      // 👇 すでにデータベースが存在している部屋であれば、stagesキーが空になっていても（空配列はFirebaseで削除されるため）自動復活させず空配列のままに補正 [1.1.2]
       if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
       merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
       merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
@@ -175,6 +176,7 @@
       let previousStagesComplete = true;
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
+        // 👇 空ステージ(タスク0個)は「100%」として判定し、後続の進捗ロックが詰まるのを解消
         const pct = total > 0 ? (done / total) * 100 : 100;
         const displayPct = previousStagesComplete ? pct : 0;
         const segment = document.createElement("div");
@@ -211,6 +213,7 @@
         titleInp.oninput = () => { stage.title = titleInp.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
 
         card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
+        // 👇 「1以下」から「0以下（制限解除）」にすることで、最後の1つのステージも消去（空っぽ状態）可能に！
         card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 0) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
         const ul = card.querySelector(`#list-${stageIdx}`);
@@ -300,14 +303,17 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
-    // 👇 ルーム削除の処理：削除後は「ルーム未選択」の完全白紙状態へと切り替えます
     el.btnDeleteRoom.onclick = async () => {
+      // 👇 もし「ルーム未選択」状態で削除ボタンがクリックされたら、処理を即時ブロック！
+      if (!currentRoomId) {
+        alert("削除するルームが選択されていません。");
+        return;
+      }
       if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
       try {
         if (activeRef) off(activeRef);
         await set(ref(db, `rooms/${currentRoomId}`), null);
-        alert("ルームデータを削除しました。初期お部屋は無いため、白紙状態に戻ります。");
-        // 初期お部屋を強制接続しないようリセット
+        alert("ルームデータを削除しました。");
         currentRoomId = ""; localStorage.removeItem("coop_room_id");
         state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
         renderAll(); setSyncStatus("ルーム未選択");
@@ -354,7 +360,6 @@
     };
 
     setInterval(renderTimer, 250);
-    // 👇 起動時に前回のルーム選択履歴があれば接続し、無ければ安全な「ルーム未選択」状態で初期起動します
     if (currentRoomId) {
       connectRoom(currentRoomId);
     } else {
