@@ -97,7 +97,7 @@
     const DEFAULT_STATE = {
       updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
-      stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
+      stages: [] // 👈 ここを空配列「[]」に！
     };
 
     // 👇 初回アクセス時はデフォルトお部屋（coop-run-tracker-room）を強制せず、「空（未選択）」で始めます
