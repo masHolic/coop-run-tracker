@@ -39,25 +39,18 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
-      <!-- 👇 中央ブロック: ルーム情報欄としてスッキリ縦並びに統合 -->
+      <!-- タイトルと目標 -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
           <input id="roomTitleInput" type="text" placeholder="タイトルを入力..." style="width:140px;" />
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <div>
-            <label for="timerLimitInput">目標時間:</label>
-            <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:50px;" />
-          </div>
-          <!-- 👇 「フリーモード」チェックボックスを真ん中の一番下に配置 -->
-          <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin:0;">
-            <input id="freeModeInput" type="checkbox" style="margin:0;" />
-            <span>フリーモード</span>
-          </label>
+        <div>
+          <label for="timerLimitInput">目標(h):</label>
+          <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
         </div>
       </div>
-      <!-- RoomIDとルーム追加（右寄せ） -->
+      <!-- RoomIDとルーム追加 -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
@@ -102,12 +95,13 @@
     const DURATION_MS = 12 * 60 * 60 * 1000;
 
     const DEFAULT_STATE = {
-      updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
+      updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12,
       timer: { running: false, remainingMs: 43200000, endTimestamp: null },
       stages: [{ id: "stg-1", title: "第1ステージ：序盤", items: [{ id: "i-1", text: "初期タスク1", done: false }] }]
     };
 
-    let currentRoomId = localStorage.getItem("coop_room_id") || "coop-run-tracker-room";
+    // 👇 初回アクセス時はデフォルトお部屋（coop-run-tracker-room）を強制せず、「空（未選択）」で始めます
+    let currentRoomId = localStorage.getItem("coop_room_id") || "";
     let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
     let singleView = localStorage.getItem("coop_single_view") === "true";
     let isPlayMode = false;
@@ -120,7 +114,7 @@
       roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
       roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
       timerLimitInput: document.getElementById("timerLimitInput"), progressContainer: document.getElementById("progressContainer"),
-      btnDeleteRoom: document.getElementById("btnDeleteRoom"), freeModeInput: document.getElementById("freeModeInput"),
+      btnDeleteRoom: document.getElementById("btnDeleteRoom"),
       btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
       fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
       btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -138,7 +132,6 @@
       if (raw && Array.isArray(raw.stages)) merged.stages = raw.stages;
       merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
       merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
-      merged.freeMode = raw && typeof raw.freeMode === "boolean" ? raw.freeMode : false;
       return merged;
     };
 
@@ -183,10 +176,7 @@
       state.stages.forEach(s => {
         const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
         const pct = total > 0 ? (done / total) * 100 : 100;
-        
-        // 👇 「フリーモード（freeMode）がON」であれば前ステージ未完ロックを完全に無視して個別に進行可能に！
-        const displayPct = (state.freeMode === true || previousStagesComplete) ? pct : 0;
-        
+        const displayPct = previousStagesComplete ? pct : 0;
         const segment = document.createElement("div");
         segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
         segment.style.borderRadius = "3px"; segment.style.overflow = "hidden";
@@ -274,8 +264,6 @@
       el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
       if (document.activeElement !== el.roomTitleInput) el.roomTitleInput.value = state.roomTitle || "";
       if (document.activeElement !== el.timerLimitInput) el.timerLimitInput.value = state.timerLimit || 12;
-      // 👇 フリーモードチェックボックスの状態を同期
-      el.freeModeInput.checked = state.freeMode === true;
     };
     const renderAll = () => { renderTimer(); renderStages(); renderMemo(); renderProgressBar(); };
 
@@ -312,19 +300,17 @@
       clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
     };
 
-    // 👇 「フリーモード」のON/OFF切り替えイベント
-    el.freeModeInput.onchange = () => {
-      state.freeMode = el.freeModeInput.checked;
-      renderAll(); pushState();
-    };
-
+    // 👇 ルーム削除の処理：削除後は「ルーム未選択」の完全白紙状態へと切り替えます
     el.btnDeleteRoom.onclick = async () => {
       if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
       try {
         if (activeRef) off(activeRef);
         await set(ref(db, `rooms/${currentRoomId}`), null);
-        alert("ルームデータを削除しました。初期ルームに移動します。");
-        connectRoom("coop-run-tracker-room");
+        alert("ルームデータを削除しました。初期お部屋は無いため、白紙状態に戻ります。");
+        // 初期お部屋を強制接続しないようリセット
+        currentRoomId = ""; localStorage.removeItem("coop_room_id");
+        state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
+        renderAll(); setSyncStatus("ルーム未選択");
       } catch (e) { alert("エラーが発生しました。"); }
     };
 
@@ -368,7 +354,13 @@
     };
 
     setInterval(renderTimer, 250);
-    connectRoom(currentRoomId);
+    // 👇 起動時に前回のルーム選択履歴があれば接続し、無ければ安全な「ルーム未選択」状態で初期起動します
+    if (currentRoomId) {
+      connectRoom(currentRoomId);
+    } else {
+      state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
+      renderAll(); setSyncStatus("ルーム未選択");
+    }
   </script>
 </body>
 </html>
