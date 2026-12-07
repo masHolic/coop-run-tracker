@@ -53,7 +53,8 @@ const normalizeState = (raw) => {
   if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
   merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
   merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
-  merged.freeMode = raw && typeof raw.freeMode === "boolean" ? raw.freeMode : false;
+  // ➔ 【変更後：どちらの型が来ても正しく中身を保持するように修正】
+  merged.freeMode = raw && (raw.freeMode === true || raw.freeMode === "true");
   return merged;
 };
 
