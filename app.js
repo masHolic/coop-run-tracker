@@ -13,6 +13,7 @@ const app = initializeApp(config);
 const db = getDatabase(app);
 const DURATION_MS = 12 * 60 * 60 * 1000;
 
+// 初期状態。お部屋が最初は完全に空っぽになるよう「stages: []」になっています
 const DEFAULT_STATE = {
   updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
   timer: { running: false, remainingMs: 43200000, endTimestamp: null },
@@ -27,7 +28,7 @@ let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") ||
 
 const el = {
   syncStatus: document.getElementById("syncStatus"), timerDisplay: document.getElementById("timerDisplay"),
-  btnStartPause: document.getElementById("btnStartPause"), btnResetTimer: document.getElementById("btnResetTimer"),
+  btnResetTimer: document.getElementById("btnResetTimer"),
   roomIdInput: document.getElementById("roomIdInput"), btnConnectRoom: document.getElementById("btnConnectRoom"),
   roomSelect: document.getElementById("roomSelect"), btnToggleMode: document.getElementById("btnToggleMode"),
   roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
@@ -85,8 +86,9 @@ const formatDuration = (ms) => {
 
 const renderTimer = () => {
   const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
+  // 👇 稼働中ならグリーン（--accent-2）、停止中なら標準（--text）に色を動的変化
+  el.timerDisplay.style.color = state.timer.running ? "var(--accent-2)" : "var(--text)";
   el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
-  el.btnStartPause.textContent = state.timer.running ? "ストップ" : "計測開始";
 };
 
 const renderProgressBar = () => {
@@ -124,13 +126,28 @@ const renderStages = () => {
     card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
     const doneCount = (stage.items || []).filter(it => it.done).length;
 
-    card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.95rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
+    // 👇 各カードヘッダー部分に、ステージ並び替え用の「▲」「▼」ボタンを追加
+    card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.85rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="secondary small-btn" id="stgup-${stageIdx}">▲</button><button class="secondary small-btn" id="stgdown-${stageIdx}">▼</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
     const titleInp = card.querySelector(".stage-title-input");
     titleInp.onchange = () => { stage.title = titleInp.value; pushState(); };
 
     card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
     card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 0) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
+
+    // 👇 ステージの並び替え「▲」「▼」ボタンの処理を実装
+    card.querySelector(`#stgup-${stageIdx}`).onclick = () => {
+      if (stageIdx === 0) return;
+      [state.stages[stageIdx], state.stages[stageIdx - 1]] = [state.stages[stageIdx - 1], state.stages[stageIdx]];
+      activeStageIndex = stageIdx - 1; localStorage.setItem("coop_active_stage_idx", activeStageIndex);
+      renderAll(); pushState();
+    };
+    card.querySelector(`#stgdown-${stageIdx}`).onclick = () => {
+      if (stageIdx === state.stages.length - 1) return;
+      [state.stages[stageIdx], state.stages[stageIdx + 1]] = [state.stages[stageIdx + 1], state.stages[stageIdx]];
+      activeStageIndex = stageIdx + 1; localStorage.setItem("coop_active_stage_idx", activeStageIndex);
+      renderAll(); pushState();
+    };
 
     const ul = card.querySelector(`#list-${stageIdx}`);
     (stage.items || []).forEach((item, itemIdx) => {
@@ -185,6 +202,7 @@ const renderMemo = () => {
   if (document.activeElement !== el.timerLimitInput) el.timerLimitInput.value = state.timerLimit || 12;
   el.freeModeInput.checked = state.freeMode === true;
 
+  // 👇 「ルーム一覧...」の（未選択）状態なら、タイマー操作・リセット等を含むすべての操作ボタンを無効化（disabled）
   const isUnconnected = !currentRoomId;
   el.btnDeleteRoom.disabled = isUnconnected;
   el.btnExportJson.disabled = isUnconnected;
@@ -209,12 +227,26 @@ el.btnConnectRoom.onclick = () => {
   connectRoom(newId); el.roomIdInput.value = "";
 };
 
-el.btnStartPause.onclick = () => {
-  if (state.timer.running) { state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null; }
-  else { state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || getLimitMs()); }
+// 👇 時計（タイマーDisplay）自体のクリックで「計測開始 ＆ ストップ（一時停止）」を制御
+el.timerDisplay.onclick = () => {
+  if (!currentRoomId || isPlayMode) return; // ルーム未選択時は無効化
+  if (state.timer.running) {
+    state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null;
+  } else {
+    state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || getLimitMs());
+  }
   renderTimer(); pushState();
 };
-el.btnResetTimer.onclick = () => { state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null; renderTimer(); pushState(); };
+
+// 👇 リセットボタンクリック時に、タイマーだけでなく「すべてのタスクチェック」も一括で強制解除！
+el.btnResetTimer.onclick = () => {
+  state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null;
+  state.stages.forEach(stg => {
+    (stg.items || []).forEach(it => { it.done = false; });
+  });
+  renderAll(); pushState();
+};
+
 el.btnPrevStage.onclick = () => { activeStageIndex = (activeStageIndex - 1 + state.stages.length) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
 el.btnNextStage.onclick = () => { activeStageIndex = (activeStageIndex + 1) % state.stages.length; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
 el.btnToggleView.onclick = () => { singleView = !singleView; localStorage.setItem("coop_single_view", singleView); renderAll(); };
@@ -237,10 +269,7 @@ el.timerLimitInput.oninput = () => {
   clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
 };
 
-el.freeModeInput.onchange = () => {
-  state.freeMode = el.freeModeInput.checked;
-  renderAll(); pushState();
-};
+el.freeModeInput.onchange = () => { state.freeMode = el.freeModeInput.checked; renderAll(); pushState(); };
 
 el.btnDeleteRoom.onclick = async () => {
   if (!currentRoomId) { alert("削除するルームが選択されていません。"); return; }
@@ -290,7 +319,8 @@ el.roomSelect.onchange = e => {
 
 el.btnToggleMode.onclick = () => {
   isPlayMode = !isPlayMode; document.body.classList.toggle("play-mode", isPlayMode);
-  el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード中" : "📝 編集モード中";
+  // 👇 トグル時に、ご希望通りのシンプルな「編集」と「プレイ開始」に切り替わるようにテキスト変更
+  el.btnToggleMode.textContent = isPlayMode ? "編集" : "プレイ開始";
   el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
 };
 
