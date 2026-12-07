@@ -71,7 +71,6 @@ header {
   border: 1px solid var(--border);
 }
 
-/* 👇 マウスカーソルを指マークにして、クリック可能であることを示します */
 .timer-display {
   font-family: monospace;
   font-size: 1.4rem;
@@ -147,7 +146,7 @@ main {
   gap: 6px;
   align-items: center;
   justify-content: space-between;
-  flex-shrink: 0 !important; /* 👈 縦に潰れるのを防止 [1] */
+  flex-shrink: 0 !important;
 }
 
 .room-bar label, .stage-nav label {
@@ -338,62 +337,77 @@ button:disabled, select:disabled, input:disabled {
   cursor: not-allowed !important;
 }
 
-/* 👇 進捗バー（細い棒）が縦に潰れて消失するのを100%防止するルール [1] */
-#progressContainer {
-  flex-shrink: 0 !important;
-}
-
-/* 👇 モード切り替えボタンのサイズを、切り替え後も常に極小サイズに強制固定するCSS */
 #btnToggleMode {
   font-size: 0.75rem !important;
   padding: 2px 6px !important;
   line-height: 1.1 !important;
 }
 
-/* 👇 【新設】 ログイン画面（オーバーレイ ＆ カード）のスタイル定義 */
-#loginOverlay {
+#progressContainer {
+  flex-shrink: 0 !important;
+}
+
+/* 👇 【新設】 完走時に表示されるリザルト画面（モーダル窓）用のCSSスタイル */
+#resultModal {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: var(--bg);
+  background: rgba(15, 23, 42, 0.85); /* 背景を薄暗い半透明スレートに変更 */
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
 }
 
-.login-card {
+.result-card {
   background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 24px;
-  width: 300px;
+  border: 2px solid var(--accent); /* 水色のアクエントボーダー */
+  border-radius: 12px;
+  padding: 20px;
+  width: 360px;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  box-shadow: 0 0 15px rgba(56, 189, 248, 0.4); /* 美しいグロウエフェクト */
 }
 
-.login-card h2 {
+.result-card h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
+  color: #facc15; /* 金色のお祝いカラー */
+  text-align: center;
+}
+
+#resultSummary {
+  font-size: 0.95rem;
+  font-weight: bold;
   color: var(--text);
   text-align: center;
+  background: var(--panel-2);
+  padding: 8px;
+  border-radius: 6px;
 }
 
-.login-card input {
-  width: 100%;
+#resultTimeline {
+  font-size: 0.82rem;
+  max-height: 180px;
+  overflow-y: auto;
+  background: var(--panel-2);
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.login-card button {
-  width: 100%;
-  padding: 8px !important;
-  font-weight: bold;
+/* スクロールバーの細分化 */
+#resultTimeline::-webkit-scrollbar {
+  width: 4px;
 }
-
-.login-error {
-  color: var(--danger);
-  font-size: 0.8rem;
-  text-align: center;
+#resultTimeline::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
 }
