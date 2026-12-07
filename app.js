@@ -169,6 +169,10 @@ const renderStages = () => {
           timeLabel = formatDuration(item.remainingMsAtCheck || 0);
         }
       }
+
+      const badgeText = (item.done && item.doneBy) 
+        ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(🧑‍🌾 ${item.doneBy} / ${timeLabel})</span>` 
+        : "";
           
       // リスト行のHTML生成（バッジを挟み込みます）
       li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;">${badgeText}<button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
