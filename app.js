@@ -160,7 +160,8 @@ const renderStages = () => {
       // 変更後：フリーモードのON/OFFに応じて表示する時間を自動切替
       let timeLabel = "";
       if (item.done && item.doneBy) {
-        if (state.freeMode === true) {
+        // 真偽値でも文字列でも「true」であればフリーモードと判定します
+        if (state.freeMode === true || state.freeMode === "true") {
           // フリーモード：現実の完了日時（月/日 時:分）を整形して表示
           const d = new Date(item.completedAt || Date.now());
           timeLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
