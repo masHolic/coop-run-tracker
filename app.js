@@ -83,9 +83,9 @@ const formatDuration = (ms) => {
   return `${ms < 0 ? "-" : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
+// 変更後：停止中（runningがfalse）のときにグリーン（--accent-2）にする
 const renderTimer = () => {
   const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
-  // 👇 停止中はグリーン（--accent-2）、計測中は通常（--text）に変化
   el.timerDisplay.style.color = state.timer.running ? "var(--text)" : "var(--accent-2)";
   el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
 };
@@ -227,7 +227,7 @@ el.btnConnectRoom.onclick = () => {
 
 // 👇 時計（タイマーDisplay）自体のクリックで「計測開始 / ストップ」を制御
 el.timerDisplay.onclick = () => {
-  if (!currentRoomId || isPlayMode) return;
+  if (!currentRoomId) return;
   if (state.timer.running) {
     state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null;
   } else {
