@@ -10,12 +10,11 @@
 <body>
   <header>
     <div class="title-group">
+      <!-- 👇 削ってしまっていた id="roomTitleDisplay" を完全に復元しました -->
       <h1 id="roomTitleDisplay">Coop Run Tracker</h1>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:2px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
         <span id="syncStatus" class="sync-status">初期化中...</span>
         <button id="btnToggleMode" class="success small-btn" style="padding:2px 8px; margin-left:4px;">プレイ開始</button>
-        <!-- 👇 【新設】完走時のみ自動出現する、リザルト再表示用のボタン（初期状態は非表示） -->
-        <button id="btnShowResults" class="secondary small-btn" style="padding:2px 8px; margin-left:4px; display:none;">🏆 リザルト</button>
       </div>
     </div>
     <div class="timer-box">
@@ -68,7 +67,7 @@
         <button id="btnNextStage" class="secondary small-btn">&gt;</button>
       </div>
       <div class="group">
-        <button id="btnToggleView" class="secondary small-btn">表示切替: 全ステージ</button>
+        <button id="btnToggleView" class="secondary small-btn">全ステージ表示</button>
         <input id="newStageInput" type="text" placeholder="ステージ名を入力..." />
         <button id="btnAddStage" class="small-btn">ステージ追加</button>
       </div>
@@ -82,18 +81,6 @@
       </div>
       <textarea id="memoInput" placeholder="メモを入力..."></textarea>
     </section>
-    <!-- 👇 【新設】完走した瞬間に浮かび上がる、リザルト画面用のモーダル窓（骨組み） -->
-    <div id="resultModal" style="display:none;">
-      <div class="result-card">
-        <h2 id="resultTitle">🏆 CONGRATULATIONS!</h2>
-        <div id="resultSummary"></div>
-        <div id="resultTimeline"></div>
-        <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
-          <button id="btnCopyResult" class="success small-btn">リザルトをコピー</button>
-          <button id="btnCloseResult" class="secondary small-btn">閉じる</button>
-        </div>
-      </div>
-    </div>
   </main>
   <!-- 外部JavaScript（app.js）を読み込み -->
   <script type="module" src="app.js"></script>
