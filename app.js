@@ -288,7 +288,7 @@ const renderAll = () => {
   
   // 完走時のみ「🏆 リザルト」ボタンをヘッダーに出現させる [2.2]
   el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
-  if (isComplete && document.getElementById("resultModal").style.display !== "flex" && !isApplyingRemote) {
+  if (isComplete && document.getElementById("resultModal").style.display !== "flex") {
     showResults(); // 完走の瞬間に自動で表示 [1]
   }
 };
