@@ -147,6 +147,7 @@ main {
   gap: 6px;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0 !important; /* 👈 縦に潰れるのを防止 [1] */
 }
 
 .room-bar label, .stage-nav label {
@@ -335,4 +336,9 @@ button:disabled, select:disabled, input:disabled {
   opacity: 0.4 !important;
   pointer-events: none !important;
   cursor: not-allowed !important;
+}
+
+/* 👇 進捗バー（細い棒）が縦に潰れて消失するのを100%防止するルール [1] */
+#progressContainer {
+  flex-shrink: 0 !important;
 }
