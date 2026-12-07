@@ -155,39 +155,62 @@ const renderStages = () => {
     const ul = card.querySelector(`#list-${stageIdx}`);
     (stage.items || []).forEach((item, itemIdx) => {
       const li = document.createElement("li"); li.className = "item-row";
-      li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;"><button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
-      
+          
+      // 👇 1. 完了時に「誰が」「タイマー残り何時間か」を表示するバッジを作成
+      const badgeText = (item.done && item.doneBy) 
+        ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(🧑‍🌾 ${item.doneBy} / ${formatDuration(item.remainingMsAtCheck)})</span>` 
+        : "";
+          
+      // リスト行のHTML生成（バッジを挟み込みます）
+      li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;">${badgeText}<button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
+          
+      // 👇 2. クリックトグル時に「ユーザー名」「タイムスタンプ」「残り時間」を自動記録
       li.onclick = (e) => {
         if (e.target.classList.contains("task-inp") || e.target.tagName === "BUTTON") return;
+        
         if (e.target.type === "checkbox") {
           item.done = e.target.checked;
         } else {
           item.done = !item.done;
         }
+            
+        if (item.done) {
+          // ログイン中のメールからID名を取得、タイムスタンプと現在の残り時間を自動保存！ [2.1, 2.2]
+          const email = auth.currentUser ? auth.currentUser.email : "";
+          item.doneBy = email ? email.split("@")[0] : "プレイヤー";
+          item.completedAt = Date.now();
+          item.remainingMsAtCheck = getRemainingMs();
+        } else {
+          // チェック解除時はデータを消去
+          item.doneBy = "";
+          item.completedAt = null;
+          item.remainingMsAtCheck = null;
+        }
+            
         renderAll(); pushState();
       };
-      
+          
       const taskInp = li.querySelector(".task-inp");
       taskInp.onchange = () => { item.text = taskInp.value; pushState(); };
-      
+          
       li.querySelector(`#up-${stageIdx}-${itemIdx}`).onclick = () => {
         if (itemIdx === 0) return;
         const items = stage.items;
         [items[itemIdx], items[itemIdx - 1]] = [items[itemIdx - 1], items[itemIdx]];
         renderAll(); pushState();
       };
-      
+          
       li.querySelector(`#down-${stageIdx}-${itemIdx}`).onclick = () => {
         if (itemIdx === stage.items.length - 1) return;
         const items = stage.items;
         [items[itemIdx], items[itemIdx + 1]] = [items[itemIdx + 1], items[itemIdx]];
         renderAll(); pushState();
       };
-      
+          
       li.querySelector(`#del-${stageIdx}-${itemIdx}`).onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
       ul.appendChild(li);
     });
-
+    
     card.querySelector(`#add-form-${stageIdx}`).onsubmit = (e) => {
       e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return;
       if (!stage.items) stage.items = [];
