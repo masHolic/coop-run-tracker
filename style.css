@@ -334,3 +334,7 @@ button:disabled, select:disabled, input:disabled {
   pointer-events: none !important;
   cursor: not-allowed !important;
 }
+
+.timer-display {
+  cursor: pointer !important;
+}
