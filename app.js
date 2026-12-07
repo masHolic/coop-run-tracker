@@ -326,6 +326,42 @@ el.btnToggleMode.onclick = () => {
 
 setInterval(renderTimer, 250);
 
+// 👇 未ログイン時に画面全体を覆うログイン入力窓（モーダル）を自動生成する関数 [2.2]
+const showLoginModal = () => {
+  // 既にログイン窓が存在している場合は二重表示を防ぐために終了
+  if (document.getElementById("loginOverlay")) return;
+
+  const div = document.createElement("div");
+  div.id = "loginOverlay";
+  div.innerHTML = `
+    <div class="login-card">
+      <h2>Coop Run Tracker ログイン</h2>
+      <input id="loginEmail" type="text" placeholder="ID (メールアドレス形式)" required />
+      <input id="loginPassword" type="password" placeholder="パスワード" required />
+      <button id="btnLogin" class="success">ログイン</button>
+      <div id="loginError" class="login-error"></div>
+    </div>
+  `;
+  document.body.appendChild(div);
+
+  // ログインボタンがクリックされた時の処理 [2.2]
+  document.getElementById("btnLogin").onclick = async () => {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const errorEl = document.getElementById("loginError");
+    errorEl.textContent = "";
+
+    try {
+      // Firebase Authenticationのメールログインを実行 [2.2]
+      await signInWithEmailAndPassword(auth, email, password);
+      div.remove(); // ログイン成功時に自動で入力窓を消去します [2.2]
+    } catch (error) {
+      console.error("ログイン失敗:", error);
+      errorEl.textContent = "IDまたはパスワードが違います。";
+    }
+  };
+};
+
 // 👇 ユーザーのログイン状態を常に自動監視するリスナーを設置します [2.1]
 onAuthStateChanged(auth, user => {
   if (user) {
