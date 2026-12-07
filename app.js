@@ -1,5 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+// 👇 認証用のモジュール（getAuth、ログイン処理、状態監視）を追加 [2.1]
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const config = {
   apiKey: "AIzaSyBidqYo595Sy9EFkHWbr18au4_aJ1r2tf4",
@@ -11,6 +13,7 @@ const config = {
 
 const app = initializeApp(config);
 const db = getDatabase(app);
+const auth = getAuth(app); // 👈 認証インスタンスの初期化
 const DURATION_MS = 12 * 60 * 60 * 1000;
 
 const DEFAULT_STATE = {
@@ -322,10 +325,31 @@ el.btnToggleMode.onclick = () => {
 };
 
 setInterval(renderTimer, 250);
-if (currentRoomId) {
-  connectRoom(currentRoomId);
-} else {
-  state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
-  renderAll(); setSyncStatus("ルーム未選択");
-}
 
+// 👇 ユーザーのログイン状態を常に自動監視するリスナーを設置します [2.1]
+onAuthStateChanged(auth, user => {
+  if (user) {
+    // ログインに成功した場合：安全にお部屋の接続を開始します [2.1]
+    if (currentRoomId) {
+      connectRoom(currentRoomId);
+    } else {
+      state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
+      renderAll(); setSyncStatus("ルーム未選択");
+    }
+    
+    // お部屋の一覧取得も、ログイン成功後のみ開始するようにして完全に保護します [2.3]
+    onValue(ref(db, "rooms"), sn => {
+      const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
+      if (sn.exists()) {
+        Object.keys(sn.val()).forEach(id => {
+          const o = document.createElement("option"); o.value = id; o.textContent = id;
+          if (id === currentRoomId) o.selected = true;
+          elS.appendChild(o);
+        });
+      }
+    });
+  } else {
+    // 未ログイン（初回やセッション切れ）の場合：ログイン画面を強制表示します [2.2]
+    showLoginModal();
+  }
+});
