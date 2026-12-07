@@ -336,11 +336,3 @@ button:disabled, select:disabled, input:disabled {
   pointer-events: none !important;
   cursor: not-allowed !important;
 }
-
-/* 👇 【新設】 ステージヘッダー内の並び替え▲▼ボタンもタスク用と同じ極小サイズに統一するCSS */
-.stage-header button.small-btn {
-  font-size: 0.65rem !important;
-  padding: 2px 6px !important;
-  width: auto !important;
-  line-height: 1.1 !important;
-}
