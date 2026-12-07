@@ -202,6 +202,20 @@ const renderStages = () => {
           item.remainingMsAtCheck = null;
         }
             
+        // 👇 【追加】すべてのタスクが100%完了した時にタイマーを自動停止する処理
+        let total = 0, done = 0;
+        state.stages.forEach(stg => {
+          (stg.items || []).forEach(it => {
+            total++;
+            if (it.done) done++;
+          });
+        });
+        if (total > 0 && total === done && state.timer.running) {
+          state.timer.remainingMs = getRemainingMs();
+          state.timer.running = false;
+          state.timer.endTimestamp = null;
+        }
+            
         renderAll(); pushState();
       };
           
