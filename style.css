@@ -342,3 +342,10 @@ button:disabled, select:disabled, input:disabled {
 #progressContainer {
   flex-shrink: 0 !important;
 }
+
+/* 👇 モード切り替えボタンのサイズを、切り替え後も常に極小サイズに強制固定するCSS */
+#btnToggleMode {
+  font-size: 0.75rem !important;
+  padding: 2px 6px !important;
+  line-height: 1.1 !important;
+}
