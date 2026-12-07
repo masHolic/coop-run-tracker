@@ -114,7 +114,7 @@ const renderStages = () => {
   const total = state.stages.length;
   activeStageIndex = Math.max(0, Math.min(activeStageIndex, total - 1));
   el.currentStageLabel.textContent = `ステージ ${activeStageIndex + 1} / ${total}`;
-  el.btnToggleView.textContent = singleView ? "表示切替: 1ステージ" : "表示切替: 全ステージ";
+  el.btnToggleView.textContent = singleView ? "1ステージ表示" : "全ステージ表示";
   el.stagesContainer.className = `stages-grid ${singleView ? "single-view" : ""}`;
   el.stagesContainer.innerHTML = "";
 
