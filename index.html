@@ -10,15 +10,13 @@
 <body>
   <header>
     <div class="title-group">
-      <h1>Coop Run Tracker</h1>
+      <!-- 👇 削ってしまっていた id="roomTitleDisplay" を完全に復元しました -->
+      <h1 id="roomTitleDisplay">Coop Run Tracker</h1>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:-2px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
-        <!-- 👇 サブタイトル表記を完全に削除しました -->
         <span id="syncStatus" class="sync-status">初期化中...</span>
-        <!-- 👇 初期状態のボタン文言を「プレイ開始」に変更しました -->
         <button id="btnToggleMode" class="success small-btn" style="padding:2px 8px; margin-left:4px;">プレイ開始</button>
       </div>
     </div>
-    <!-- 👇 計測開始・リセットボタンをヘッダーから完全排除して時計だけにしました -->
     <div class="timer-box">
       <div id="timerDisplay" class="timer-display">12:00:00</div>
     </div>
@@ -33,7 +31,6 @@
         </div>
         <div class="group">
           <button id="btnDeleteRoom" class="danger small-btn">ルーム削除</button>
-          <!-- 👇 「リセット」ボタンを、プレイ中に隠れるこの安全エリアに引っ越しました -->
           <button id="btnResetTimer" class="danger small-btn">リセット</button>
           <button id="btnExportJson" class="secondary small-btn">JSON保存</button>
           <button id="btnImportJson" class="secondary small-btn">JSON復元</button>
@@ -49,7 +46,7 @@
         <div style="display:flex; align-items:center; gap:8px;">
           <div>
             <label for="timerLimitInput">目標時間:</label>
-            <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:50px;" />
+            <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
           </div>
           <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin:0;">
             <input id="freeModeInput" type="checkbox" style="margin:0;" />
