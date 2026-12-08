@@ -338,6 +338,12 @@ body.play-mode .task-inp {
   gap: 4px !important;
 }
 
+/* ステージナビゲーションの「◀」「▶」の矢印記号を小さく調整 */
+#btnPrevStage,
+#btnNextStage {
+  font-size: 0.6rem !important;
+}
+
 .stage-title-input {
   font-size: 0.85rem !important;
   font-weight: 700;
