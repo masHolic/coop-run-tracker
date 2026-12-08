@@ -327,6 +327,13 @@ body.play-mode .task-inp {
   width: auto !important;
 }
 
+.stage-header button.small-btn {
+  font-size: 0.65rem !important;
+  padding: 2px 6px !important;
+  line-height: 1.1 !important;
+  width: auto !important;
+}
+
 .stage-title-input {
   font-size: 0.85rem !important;
   font-weight: 700;
