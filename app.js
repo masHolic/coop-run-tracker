@@ -128,7 +128,7 @@ const renderStages = () => {
   const total = state.stages.length;
   activeStageIndex = Math.max(0, Math.min(activeStageIndex, total - 1));
   el.currentStageLabel.textContent = `ステージ ${activeStageIndex + 1} / ${total}`;
-  el.btnToggleView.textContent = singleView ? "表示切替: 1ステージ" : "表示切替: 全ステージ";
+  el.btnToggleView.textContent = singleView ? "🔍 単独表示モード" : "🌐 全体表示モード";
   el.stagesContainer.className = `stages-grid ${singleView ? "single-view" : ""}`;
   el.stagesContainer.innerHTML = "";
 
@@ -426,7 +426,7 @@ el.roomSelect.onchange = e => {
 
 el.btnToggleMode.onclick = () => {
   isPlayMode = !isPlayMode; document.body.classList.toggle("play-mode", isPlayMode);
-  el.btnToggleMode.textContent = isPlayMode ? "編集" : "プレイ開始";
+  el.btnToggleMode.textContent = isPlayMode ? "📝 編集モード" : "🎮 プレイモード";
   el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
 };
 
