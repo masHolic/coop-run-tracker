@@ -263,7 +263,6 @@ const renderMemo = () => {
   el.newStageInput.disabled = isUnconnected;
   el.btnAddStage.disabled = isUnconnected;
   el.btnToggleMode.disabled = isUnconnected;
-  el.btnStartPause.disabled = isUnconnected;
   el.btnResetTimer.disabled = isUnconnected;
   el.memoInput.disabled = isUnconnected;
   el.freeModeInput.disabled = isUnconnected;
