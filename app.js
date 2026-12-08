@@ -139,12 +139,11 @@ const renderStages = () => {
     card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
     const doneCount = (stage.items || []).filter(it => it.done).length;
 
-    card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.85rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="secondary small-btn" id="stgup-${stageIdx}">▲</button><button class="secondary small-btn" id="stgdown-${stageIdx}">▼</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
+    card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.85rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="stgup-${stageIdx}">▲</button><button class="secondary small-btn" id="stgdown-${stageIdx}">▼</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
     const titleInp = card.querySelector(".stage-title-input");
     titleInp.onchange = () => { stage.title = titleInp.value; pushState(); };
 
-    card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
     card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 0) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
     card.querySelector(`#stgup-${stageIdx}`).onclick = () => {
