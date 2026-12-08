@@ -425,7 +425,7 @@ el.roomSelect.onchange = e => {
 
 el.btnToggleMode.onclick = () => {
   isPlayMode = !isPlayMode; document.body.classList.toggle("play-mode", isPlayMode);
-  el.btnToggleMode.textContent = isPlayMode ? "📝 編集モード" : "🎮 プレイモード";
+  el.btnToggleMode.textContent = isPlayMode ? "🎮 プレイモード" : "📝 編集モード";
   el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
 };
 
