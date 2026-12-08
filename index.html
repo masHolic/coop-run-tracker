@@ -10,14 +10,18 @@
 <body>
   <header>
     <div class="title-group">
-      <!-- 👇 削ってしまっていた id="roomTitleDisplay" を完全に復元しました -->
+      <!-- ルームのカスタムタイトル（動的） -->
       <h1 id="roomTitleDisplay">Coop Run Tracker</h1>
+      <!-- 余白を margin-top: 2px に引き締めました -->
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:2px; font-size:0.8rem; color:var(--muted); line-height:1.2;">
         <span id="syncStatus" class="sync-status">初期化中...</span>
         <button id="btnToggleMode" class="success small-btn" style="padding:2px 8px; margin-left:4px;">プレイ開始</button>
+        <!-- 👇 【新設】完走時のみ自動出現する、リザルト再表示用のボタン（初期状態は非表示） [2.2] -->
+        <button id="btnShowResults" class="secondary small-btn" style="padding:2px 8px; margin-left:4px; display:none;">🏆 リザルト</button>
       </div>
     </div>
     <div class="timer-box">
+      <!-- 計測開始・ストップボタンを排除し、時計単体に。クリックで操作可能です -->
       <div id="timerDisplay" class="timer-display">12:00:00</div>
     </div>
   </header>
@@ -37,7 +41,7 @@
           <input id="fileInputJson" type="file" accept="application/json" hidden />
         </div>
       </div>
-      <!-- タイトルと目標 -->
+      <!-- タイトルと目標時間（縦並びにして幅削減） -->
       <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
@@ -46,21 +50,23 @@
         <div style="display:flex; align-items:center; gap:8px;">
           <div>
             <label for="timerLimitInput">目標時間:</label>
-            <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:55px;" />
+            <input id="timerLimitInput" type="number" min="1" max="999" value="12" style="width:50px;" />
           </div>
+          <!-- フリーモードのチェックボックスを配置 -->
           <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin:0;">
             <input id="freeModeInput" type="checkbox" style="margin:0;" />
             <span>フリーモード</span>
           </label>
         </div>
       </div>
-      <!-- RoomIDとルーム追加 -->
+      <!-- RoomIDとルーム追加（ラベルを削除してスッキリ） -->
       <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
       </div>
     </section>
-    <section class="stage-nav">
+
+        <section class="stage-nav">
       <div class="group">
         <button id="btnPrevStage" class="secondary small-btn">&lt;</button>
         <span id="currentStageLabel" class="badge">ステージ 1 / 1</span>
@@ -72,6 +78,7 @@
         <button id="btnAddStage" class="small-btn">ステージ追加</button>
       </div>
     </section>
+    <!-- 分割されたプログレスバー表示コンテナ -->
     <div id="progressContainer" style="display:flex; gap:4px; width:100%; height:6px; margin-top:-2px;"></div>
     <section id="stagesContainer" class="stages-grid"></section>
     <section class="memo-panel">
@@ -81,6 +88,19 @@
       </div>
       <textarea id="memoInput" placeholder="メモを入力..."></textarea>
     </section>
+    <!-- 👇 【新設】完走した瞬間に浮かび上がる、リザルト画面用のモーダル窓（骨組み） [1] -->
+    <div id="resultModal" style="display:none;">
+      <div class="result-card">
+        <h2 id="resultTitle">🏆 CONGRATULATIONS!</h2>
+        <div id="resultSummary"></div>
+        <div id="resultTimeline"></div>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+          <!-- 👇 クリップボードへのコピー ＆ 閉じる用のボタン [2] -->
+          <button id="btnCopyResult" class="success small-btn">リザルトをコピー</button>
+          <button id="btnCloseResult" class="secondary small-btn">閉じる</button>
+        </div>
+      </div>
+    </div>
   </main>
   <!-- 外部JavaScript（app.js）を読み込み -->
   <script type="module" src="app.js"></script>
