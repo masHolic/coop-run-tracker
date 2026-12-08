@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-// 👇 認証用のモジュール（getAuth、ログイン処理、状態監視）を追加 [2.1]
+// 👇 ログイン（認証機能）用のモジュールを確実にインポートします [2.1, 2.2]
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const config = {
@@ -13,9 +13,10 @@ const config = {
 
 const app = initializeApp(config);
 const db = getDatabase(app);
-const auth = getAuth(app); // 👈 認証インスタンスの初期化
+const auth = getAuth(app); // 👈 ここで認証（Authentication）インスタンスを初期化 [2.2]
 const DURATION_MS = 12 * 60 * 60 * 1000;
 
+// 新規作成時は1ステージ目も作られないよう「stages: []」の完全白紙に設定
 const DEFAULT_STATE = {
   updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
   timer: { running: false, remainingMs: 43200000, endTimestamp: null },
@@ -36,6 +37,7 @@ const el = {
   roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
   timerLimitInput: document.getElementById("timerLimitInput"), progressContainer: document.getElementById("progressContainer"),
   btnDeleteRoom: document.getElementById("btnDeleteRoom"), freeModeInput: document.getElementById("freeModeInput"),
+  btnShowResults: document.getElementById("btnShowResults"), // 👈 【新設】リザルト再表示用ボタン
   btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
   fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
   btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -53,8 +55,7 @@ const normalizeState = (raw) => {
   if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
   merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
   merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
-  // ➔ 【変更後：どちらの型が来ても正しく中身を保持するように修正】
-  merged.freeMode = raw && (raw.freeMode === true || raw.freeMode === "true");
+  merged.freeMode = raw && typeof raw.freeMode === "boolean" ? raw.freeMode : false;
   return merged;
 };
 
@@ -87,9 +88,9 @@ const formatDuration = (ms) => {
   return `${ms < 0 ? "-" : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-// 変更後：停止中（runningがfalse）のときにグリーン（--accent-2）にする
 const renderTimer = () => {
   const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
+  // 👇 停止中（runningがfalse）ならグリーン、計測中なら通常色（--text）に変更
   el.timerDisplay.style.color = state.timer.running ? "var(--text)" : "var(--accent-2)";
   el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
 };
@@ -118,7 +119,7 @@ const renderStages = () => {
   const total = state.stages.length;
   activeStageIndex = Math.max(0, Math.min(activeStageIndex, total - 1));
   el.currentStageLabel.textContent = `ステージ ${activeStageIndex + 1} / ${total}`;
-  el.btnToggleView.textContent = singleView ? "1ステージ表示" : "全ステージ表示";
+  el.btnToggleView.textContent = singleView ? "表示切替: 1ステージ" : "表示切替: 全ステージ";
   el.stagesContainer.className = `stages-grid ${singleView ? "single-view" : ""}`;
   el.stagesContainer.innerHTML = "";
 
@@ -129,7 +130,6 @@ const renderStages = () => {
     card.className = `stage-card ${stageIdx === activeStageIndex ? "active" : ""}`;
     const doneCount = (stage.items || []).filter(it => it.done).length;
 
-    // 👇 ステージヘッダー内にステージ並び替え用の「▲」「▼」ボタン（小サイズ）を配置
     card.innerHTML = `<div class="stage-header"><input type="text" class="stage-title-input" value="${stage.title}" style="background:transparent; border:none; font-size:0.85rem; font-weight:700; color:var(--text); flex:1; min-width:0; margin-right:8px; padding:0;" /><div class="group"><span class="badge">${doneCount} / ${(stage.items || []).length}</span><button class="secondary small-btn" id="sel-${stageIdx}">選択</button><button class="secondary small-btn" id="stgup-${stageIdx}">▲</button><button class="secondary small-btn" id="stgdown-${stageIdx}">▼</button><button class="danger small-btn" id="del-${stageIdx}">ステージ削除</button></div></div><ul class="item-list" id="list-${stageIdx}"></ul><form class="add-row" id="add-form-${stageIdx}"><input type="text" placeholder="タスクを入力..." required><button type="submit" class="small-btn">タスク追加</button></form>`;
 
     const titleInp = card.querySelector(".stage-title-input");
@@ -138,14 +138,12 @@ const renderStages = () => {
     card.querySelector(`#sel-${stageIdx}`).onclick = () => { activeStageIndex = stageIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); };
     card.querySelector(`#del-${stageIdx}`).onclick = () => { if (state.stages.length <= 0) return; state.stages.splice(stageIdx, 1); activeStageIndex = Math.max(0, activeStageIndex - 1); localStorage.setItem("coop_active_stage_idx", activeStageIndex); renderAll(); pushState(); };
 
-    // 👇 ステージの順序入れ替え「▲」ボタンの処理
     card.querySelector(`#stgup-${stageIdx}`).onclick = () => {
       if (stageIdx === 0) return;
       [state.stages[stageIdx], state.stages[stageIdx - 1]] = [state.stages[stageIdx - 1], state.stages[stageIdx]];
       activeStageIndex = stageIdx - 1; localStorage.setItem("coop_active_stage_idx", activeStageIndex);
       renderAll(); pushState();
     };
-    // 👇 ステージの順序入れ替え「▼」ボタンの処理
     card.querySelector(`#stgdown-${stageIdx}`).onclick = () => {
       if (stageIdx === state.stages.length - 1) return;
       [state.stages[stageIdx], state.stages[stageIdx + 1]] = [state.stages[stageIdx + 1], state.stages[stageIdx]];
@@ -156,58 +154,40 @@ const renderStages = () => {
     const ul = card.querySelector(`#list-${stageIdx}`);
     (stage.items || []).forEach((item, itemIdx) => {
       const li = document.createElement("li"); li.className = "item-row";
-          
-      // 👇 1. 完了時に「誰が」「タイマー残り何時間か」を表示するバッジを作成
-      // 変更後：フリーモードのON/OFFに応じて表示する時間を自動切替
+      
       let timeLabel = "";
       if (item.done && item.doneBy) {
-        // 真偽値でも文字列でも「true」であればフリーモードと判定します
         if (state.freeMode === true || state.freeMode === "true") {
-          // フリーモード：現実の完了日時（月/日 時:分）を整形して表示
           const d = new Date(item.completedAt || Date.now());
           timeLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         } else {
-          // RTAモード：計測タイマーの残りスプリット時間を表示
           timeLabel = formatDuration(item.remainingMsAtCheck || 0);
         }
       }
+      const badgeText = (item.done && item.doneBy) ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(🧑‍🌾 ${item.doneBy} / ${timeLabel})</span>` : "";
 
-      const badgeText = (item.done && item.doneBy) 
-        ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(🧑‍🌾 ${item.doneBy} / ${timeLabel})</span>` 
-        : "";
-          
-      // リスト行のHTML生成（バッジを挟み込みます）
       li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;">${badgeText}<button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
-          
-      // 👇 2. クリックトグル時に「ユーザー名」「タイムスタンプ」「残り時間」を自動記録
+      
       li.onclick = (e) => {
         if (e.target.classList.contains("task-inp") || e.target.tagName === "BUTTON") return;
-        
         if (e.target.type === "checkbox") {
           item.done = e.target.checked;
         } else {
           item.done = !item.done;
         }
-            
         if (item.done) {
-          // ログイン中のメールからID名を取得、タイムスタンプと現在の残り時間を自動保存！ [2.1, 2.2]
           const email = auth.currentUser ? auth.currentUser.email : "";
           item.doneBy = email ? email.split("@")[0] : "プレイヤー";
           item.completedAt = Date.now();
           item.remainingMsAtCheck = getRemainingMs();
         } else {
-          // チェック解除時はデータを消去
-          item.doneBy = "";
-          item.completedAt = null;
-          item.remainingMsAtCheck = null;
+          item.doneBy = ""; item.completedAt = null; item.remainingMsAtCheck = null;
         }
-            
-        // 👇 【追加】すべてのタスクが100%完了した時にタイマーを自動停止する処理
+        
         let total = 0, done = 0;
         state.stages.forEach(stg => {
           (stg.items || []).forEach(it => {
-            total++;
-            if (it.done) done++;
+            total++; if (it.done) done++;
           });
         });
         if (total > 0 && total === done && state.timer.running) {
@@ -215,31 +195,30 @@ const renderStages = () => {
           state.timer.running = false;
           state.timer.endTimestamp = null;
         }
-            
         renderAll(); pushState();
       };
-          
+      
       const taskInp = li.querySelector(".task-inp");
       taskInp.onchange = () => { item.text = taskInp.value; pushState(); };
-          
+      
       li.querySelector(`#up-${stageIdx}-${itemIdx}`).onclick = () => {
         if (itemIdx === 0) return;
         const items = stage.items;
         [items[itemIdx], items[itemIdx - 1]] = [items[itemIdx - 1], items[itemIdx]];
         renderAll(); pushState();
       };
-          
+      
       li.querySelector(`#down-${stageIdx}-${itemIdx}`).onclick = () => {
         if (itemIdx === stage.items.length - 1) return;
         const items = stage.items;
         [items[itemIdx], items[itemIdx + 1]] = [items[itemIdx + 1], items[itemIdx]];
         renderAll(); pushState();
       };
-          
+      
       li.querySelector(`#del-${stageIdx}-${itemIdx}`).onclick = () => { stage.items.splice(itemIdx, 1); renderAll(); pushState(); };
       ul.appendChild(li);
     });
-    
+
     card.querySelector(`#add-form-${stageIdx}`).onsubmit = (e) => {
       e.preventDefault(); const t = e.target.querySelector("input"); if (!t.value.trim()) return;
       if (!stage.items) stage.items = [];
@@ -273,16 +252,53 @@ const renderMemo = () => {
   el.memoInput.disabled = isUnconnected;
   el.freeModeInput.disabled = isUnconnected;
 };
-const renderAll = () => { renderTimer(); renderStages(); renderMemo(); renderProgressBar(); };
+
+const showResults = () => {
+  const elapsedMs = getLimitMs() - getRemainingMs();
+  document.getElementById("resultSummary").innerHTML = `最終タイム: ${formatDuration(elapsedMs)}`;
+  const timelineEl = document.getElementById("resultTimeline"); timelineEl.innerHTML = "";
+  
+  const completedTasks = [];
+  state.stages.forEach(stg => {
+    (stg.items || []).forEach(it => {
+      if (it.done && it.completedAt) completedTasks.push({ ...it, stageTitle: stg.title });
+    });
+  });
+  completedTasks.sort((a, b) => a.completedAt - b.completedAt);
+  
+  if (completedTasks.length === 0) {
+    timelineEl.innerHTML = "<div>クリアしたタスクはありません。</div>";
+  } else {
+    completedTasks.forEach(it => {
+      const row = document.createElement("div");
+      row.style = "border-bottom: 1px solid var(--border); padding: 4px 0; display: flex; justify-content: space-between;";
+      row.innerHTML = `<span>[${it.stageTitle}] ${it.text}</span> <span style="color: var(--muted); margin-left: 8px;">(🧑‍🌾 ${it.doneBy} / ${formatDuration(it.remainingMsAtCheck || 0)})</span>`;
+      timelineEl.appendChild(row);
+    });
+  }
+  document.getElementById("resultModal").style.display = "flex";
+};
+
+const renderAll = () => { 
+  renderTimer(); renderStages(); renderMemo(); renderProgressBar(); 
+  
+  let total = 0, done = 0;
+  state.stages.forEach(s => { (s.items || []).forEach(it => { total++; if (it.done) done++; }); });
+  const isComplete = total > 0 && total === done;
+  
+  el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
+  if (isComplete && document.getElementById("resultModal").style.display !== "flex") {
+    showResults();
+  }
+};
 
 el.btnConnectRoom.onclick = () => {
   const newId = el.roomIdInput.value.trim(); if (!newId) return;
   connectRoom(newId); el.roomIdInput.value = "";
 };
 
-// 👇 時計（タイマーDisplay）自体のクリックで「計測開始 / ストップ」を制御
 el.timerDisplay.onclick = () => {
-  if (!currentRoomId) return;
+  if (!currentRoomId || isPlayMode) return;
   if (state.timer.running) {
     state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null;
   } else {
@@ -291,12 +307,10 @@ el.timerDisplay.onclick = () => {
   renderTimer(); pushState();
 };
 
-// 👇 リセットボタンクリック時に、タイマーだけでなく「すべてのタスクチェック」も一括で強制解除！
 el.btnResetTimer.onclick = () => {
   state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null;
-  state.stages.forEach(stg => {
-    (stg.items || []).forEach(it => { it.done = false; });
-  });
+  state.stages.forEach(stg => { (stg.items || []).forEach(it => { it.done = false; }); });
+  document.getElementById("resultModal").style.display = "none";
   renderAll(); pushState();
 };
 
@@ -349,20 +363,39 @@ el.fileInputJson.onchange = async (e) => {
   e.target.value = "";
 };
 
-onValue(ref(db, "rooms"), sn => {
-  const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
-  if (sn.exists()) {
-    Object.keys(sn.val()).forEach(id => {
-      const o = document.createElement("option"); o.value = id; o.textContent = id;
-      if (id === currentRoomId) o.selected = true;
-      elS.appendChild(o);
+const showLoginModal = () => {
+  if (document.getElementById("loginOverlay")) return;
+  const div = document.createElement("div"); div.id = "loginOverlay";
+  div.innerHTML = `<div class="login-card"><h2>Coop Run Tracker ログイン</h2><input id="loginEmail" type="text" placeholder="ID (メールアドレス形式)" required /><input id="loginPassword" type="password" placeholder="パスワード" required /><button id="btnLogin" class="success">ログイン</button><div id="loginError" class="login-error"></div></div>`;
+  document.body.appendChild(div);
+  
+  document.getElementById("btnLogin").onclick = async () => {
+    const email = document.getElementById("loginEmail").value.trim(), password = document.getElementById("loginPassword").value, errorEl = document.getElementById("loginError");
+    try { await signInWithEmailAndPassword(auth, email, password); div.remove(); }
+    catch(e) { errorEl.textContent = "IDまたはパスワードが違います。"; }
+  };
+};
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    if (currentRoomId) { connectRoom(currentRoomId); }
+    else { state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" }; renderAll(); setSyncStatus("ルーム未選択"); }
+    
+    onValue(ref(db, "rooms"), sn => {
+      const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
+      if (sn.exists()) {
+        Object.keys(sn.val()).forEach(id => {
+          const o = document.createElement("option"); o.value = id; o.textContent = id;
+          if (id === currentRoomId) o.selected = true; elS.appendChild(o);
+        });
+      }
     });
-  }
+  } else { showLoginModal(); }
 });
+
 el.roomSelect.onchange = e => { 
-  if (e.target.value) { 
-    connectRoom(e.target.value); 
-  } else {
+  if (e.target.value) { connectRoom(e.target.value); }
+  else {
     if (activeRef) off(activeRef);
     currentRoomId = ""; localStorage.removeItem("coop_room_id");
     state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
@@ -376,68 +409,20 @@ el.btnToggleMode.onclick = () => {
   el.btnToggleMode.className = isPlayMode ? "secondary small-btn" : "success small-btn";
 };
 
-setInterval(renderTimer, 250);
-
-// 👇 未ログイン時に画面全体を覆うログイン入力窓（モーダル）を自動生成する関数 [2.2]
-const showLoginModal = () => {
-  // 既にログイン窓が存在している場合は二重表示を防ぐために終了
-  if (document.getElementById("loginOverlay")) return;
-
-  const div = document.createElement("div");
-  div.id = "loginOverlay";
-  div.innerHTML = `
-    <div class="login-card">
-      <h2>Coop Run Tracker ログイン</h2>
-      <input id="loginEmail" type="text" placeholder="ID (メールアドレス形式)" required />
-      <input id="loginPassword" type="password" placeholder="パスワード" required />
-      <button id="btnLogin" class="success">ログイン</button>
-      <div id="loginError" class="login-error"></div>
-    </div>
-  `;
-  document.body.appendChild(div);
-
-  // ログインボタンがクリックされた時の処理 [2.2]
-  document.getElementById("btnLogin").onclick = async () => {
-    const email = document.getElementById("loginEmail").value.trim();
-    const password = document.getElementById("loginPassword").value;
-    const errorEl = document.getElementById("loginError");
-    errorEl.textContent = "";
-
-    try {
-      // Firebase Authenticationのメールログインを実行 [2.2]
-      await signInWithEmailAndPassword(auth, email, password);
-      div.remove(); // ログイン成功時に自動で入力窓を消去します [2.2]
-    } catch (error) {
-      console.error("ログイン失敗:", error);
-      errorEl.textContent = "IDまたはパスワードが違います。";
-    }
-  };
+el.btnShowResults.onclick = () => showResults();
+document.getElementById("btnCloseResult").onclick = () => { document.getElementById("resultModal").style.display = "none"; };
+document.getElementById("btnCopyResult").onclick = () => {
+  const elapsedMs = getLimitMs() - getRemainingMs();
+  let text = `🏆 Coop Run Tracker 完走リザルト 🏆\nルーム名: ${state.roomTitle || "なし"} (RoomID: ${currentRoomId})\n最終タイム: ${formatDuration(elapsedMs)}\n\n--- タイムライン ---\n`;
+  const completed = [];
+  state.stages.forEach(stg => {
+    (stg.items || []).forEach(it => { if (it.done && it.completedAt) completed.push({ ...it, sTitle: stg.title }); });
+  });
+  completed.sort((a,b) => a.completedAt - b.completedAt);
+  completed.forEach(it => { text += `[${formatDuration(it.remainingMsAtCheck || 0)}] [${it.sTitle}] ${it.text} (by ${it.doneBy})\n`; });
+  
+  navigator.clipboard.writeText(text); // 👈 クリップボードへコピーを実行！ [2]
+  alert("リザルトデータをクリップボードにコピーしました！");
 };
 
-// 👇 ユーザーのログイン状態を常に自動監視するリスナーを設置します [2.1]
-onAuthStateChanged(auth, user => {
-  if (user) {
-    // ログインに成功した場合：安全にお部屋の接続を開始します [2.1]
-    if (currentRoomId) {
-      connectRoom(currentRoomId);
-    } else {
-      state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
-      renderAll(); setSyncStatus("ルーム未選択");
-    }
-    
-    // お部屋の一覧取得も、ログイン成功後のみ開始するようにして完全に保護します [2.3]
-    onValue(ref(db, "rooms"), sn => {
-      const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
-      if (sn.exists()) {
-        Object.keys(sn.val()).forEach(id => {
-          const o = document.createElement("option"); o.value = id; o.textContent = id;
-          if (id === currentRoomId) o.selected = true;
-          elS.appendChild(o);
-        });
-      }
-    });
-  } else {
-    // 未ログイン（初回やセッション切れ）の場合：ログイン画面を強制表示します [2.2]
-    showLoginModal();
-  }
-});
+setInterval(renderTimer, 250);
