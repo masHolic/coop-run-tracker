@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-// 👇 ログイン（認証機能）用のモジュールを確実にインポートします [2.1, 2.2]
+// 👇 Firebase Authentication ログイン用モジュール
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const config = {
@@ -13,15 +13,17 @@ const config = {
 
 const app = initializeApp(config);
 const db = getDatabase(app);
-const auth = getAuth(app); // 👈 ここで認証（Authentication）インスタンスを初期化 [2.2]
+const auth = getAuth(app); // 👈 認証（Authentication）インスタンスの初期化
 const DURATION_MS = 12 * 60 * 60 * 1000;
 
-// 新規作成時は1ステージ目も作られないよう「stages: []」の完全白紙に設定
+// 新規ルーム作成時は1ステージ目も作られないよう「stages: []」の完全白紙に設定
 const DEFAULT_STATE = {
   updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
   timer: { running: false, remainingMs: 43200000, endTimestamp: null },
   stages: []
 };
+
+
 
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
 let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
@@ -37,7 +39,7 @@ const el = {
   roomTitleDisplay: document.getElementById("roomTitleDisplay"), roomTitleInput: document.getElementById("roomTitleInput"),
   timerLimitInput: document.getElementById("timerLimitInput"), progressContainer: document.getElementById("progressContainer"),
   btnDeleteRoom: document.getElementById("btnDeleteRoom"), freeModeInput: document.getElementById("freeModeInput"),
-  btnShowResults: document.getElementById("btnShowResults"), // 👈 【新設】リザルト再表示用ボタン
+  btnShowResults: document.getElementById("btnShowResults"), // 👈 リザルト再表示用ボタン
   btnExportJson: document.getElementById("btnExportJson"), btnImportJson: document.getElementById("btnImportJson"),
   fileInputJson: document.getElementById("fileInputJson"), btnPrevStage: document.getElementById("btnPrevStage"),
   btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
@@ -52,12 +54,15 @@ const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
 
 const normalizeState = (raw) => {
   const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
+  // 既にデータベースが存在しているお部屋なら、空配列になっていても自動復活させない補正
   if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
   merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
   merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
   merged.freeMode = raw && typeof raw.freeMode === "boolean" ? raw.freeMode : false;
   return merged;
 };
+
+
 
 const pushState = async () => {
   if (isApplyingRemote || !activeRef) return;
@@ -90,7 +95,7 @@ const formatDuration = (ms) => {
 
 const renderTimer = () => {
   const rem = getRemainingMs(); el.timerDisplay.textContent = formatDuration(rem);
-  // 👇 停止中（runningがfalse）ならグリーン、計測中なら通常色（--text）に変更
+  // 👇 停止中（runningがfalse）ならグリーン（--accent-2）、計測中なら通常色（--text）に色を動的変化
   el.timerDisplay.style.color = state.timer.running ? "var(--text)" : "var(--accent-2)";
   el.timerDisplay.className = `timer-display ${rem < 0 ? "over" : rem <= 3600000 ? "warn" : ""}`;
 };
@@ -101,6 +106,7 @@ const renderProgressBar = () => {
   state.stages.forEach(s => {
     const total = (s.items || []).length, done = (s.items || []).filter(it => it.done).length;
     const pct = total > 0 ? (done / total) * 100 : 100;
+    // 👇 「フリーモード（freeMode）がON」であれば前ステージ未完ロックを完全に無視して個別に進行可能に！
     const displayPct = (state.freeMode === true || previousStagesComplete) ? pct : 0;
     const segment = document.createElement("div");
     segment.style.flex = "1"; segment.style.background = "var(--panel-2)";
@@ -114,6 +120,9 @@ const renderProgressBar = () => {
     if (pct < 100) previousStagesComplete = false;
   });
 };
+
+
+
 
 const renderStages = () => {
   const total = state.stages.length;
@@ -161,10 +170,12 @@ const renderStages = () => {
           const d = new Date(item.completedAt || Date.now());
           timeLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         } else {
-          timeLabel = formatDuration(item.remainingMsAtCheck || 0);
+          // 👇 RTAモード：残り時間ではなく「保存された経過時間」を表示！
+          timeLabel = formatDuration(item.elapsedMsAtCheck || 0);
         }
       }
-      const badgeText = (item.done && item.doneBy) ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(🧑‍🌾 ${item.doneBy} / ${timeLabel})</span>` : "";
+      // 👇 (🧑‍🌾) 絵文字を完全に削除しました！ [2.2]
+      const badgeText = (item.done && item.doneBy) ? `<span style="font-size:0.7rem; color:var(--muted); margin-left:4px;">(${item.doneBy} / ${timeLabel})</span>` : "";
 
       li.innerHTML = `<input type="checkbox" ${item.done ? "checked" : ""}><input type="text" class="task-inp ${item.done ? 'done' : ''}" value="${item.text}" style="background:transparent; border:none; color:inherit; font:inherit; outline:none; flex:1; padding:0;">${badgeText}<button class="secondary small-btn" id="up-${stageIdx}-${itemIdx}">▲</button><button class="secondary small-btn" id="down-${stageIdx}-${itemIdx}">▼</button><button class="secondary small-btn" id="del-${stageIdx}-${itemIdx}">×</button>`;
       
@@ -179,9 +190,10 @@ const renderStages = () => {
           const email = auth.currentUser ? auth.currentUser.email : "";
           item.doneBy = email ? email.split("@")[0] : "プレイヤー";
           item.completedAt = Date.now();
-          item.remainingMsAtCheck = getRemainingMs();
+          // 👇 データベース保存値を「残り時間」から「経過時間」に変更！
+          item.elapsedMsAtCheck = getLimitMs() - getRemainingMs();
         } else {
-          item.doneBy = ""; item.completedAt = null; item.remainingMsAtCheck = null;
+          item.doneBy = ""; item.completedAt = null; item.elapsedMsAtCheck = null;
         }
         
         let total = 0, done = 0;
@@ -229,6 +241,9 @@ const renderStages = () => {
   });
 };
 
+
+
+
 const renderMemo = () => { 
   if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; 
   el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
@@ -248,6 +263,7 @@ const renderMemo = () => {
   el.newStageInput.disabled = isUnconnected;
   el.btnAddStage.disabled = isUnconnected;
   el.btnToggleMode.disabled = isUnconnected;
+  el.btnStartPause.disabled = isUnconnected;
   el.btnResetTimer.disabled = isUnconnected;
   el.memoInput.disabled = isUnconnected;
   el.freeModeInput.disabled = isUnconnected;
@@ -270,9 +286,12 @@ const showResults = () => {
     timelineEl.innerHTML = "<div>クリアしたタスクはありません。</div>";
   } else {
     completedTasks.forEach(it => {
+      const timeStr = (state.freeMode === true || state.freeMode === "true")
+        ? (() => { const d = new Date(it.completedAt); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })()
+        : formatDuration(it.elapsedMsAtCheck || 0);
       const row = document.createElement("div");
       row.style = "border-bottom: 1px solid var(--border); padding: 4px 0; display: flex; justify-content: space-between;";
-      row.innerHTML = `<span>[${it.stageTitle}] ${it.text}</span> <span style="color: var(--muted); margin-left: 8px;">(🧑‍🌾 ${it.doneBy} / ${formatDuration(it.remainingMsAtCheck || 0)})</span>`;
+      row.innerHTML = `<span>[${it.stageTitle}] ${it.text}</span> <span style="color: var(--muted); margin-left: 8px;">(${it.doneBy} / ${timeStr})</span>`;
       timelineEl.appendChild(row);
     });
   }
@@ -288,7 +307,7 @@ const renderAll = () => {
   
   el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
   if (isComplete && document.getElementById("resultModal").style.display !== "flex") {
-    showResults();
+    showResults(); // 完走時に自動で表示 [1]
   }
 };
 
@@ -297,8 +316,9 @@ el.btnConnectRoom.onclick = () => {
   connectRoom(newId); el.roomIdInput.value = "";
 };
 
+// 👇 制限解除！プレイモード中（isPlayMode = true）でも時計のクリックでタイマー制御可能に！
 el.timerDisplay.onclick = () => {
-  if (!currentRoomId || isPlayMode) return;
+  if (!currentRoomId) return;
   if (state.timer.running) {
     state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null;
   } else {
@@ -307,9 +327,10 @@ el.timerDisplay.onclick = () => {
   renderTimer(); pushState();
 };
 
+// 👇 リセット時にタイマーと完了チェック（done）および経過時間を一括クリア！
 el.btnResetTimer.onclick = () => {
   state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null;
-  state.stages.forEach(stg => { (stg.items || []).forEach(it => { it.done = false; }); });
+  state.stages.forEach(stg => { (stg.items || []).forEach(it => { it.done = false; it.elapsedMsAtCheck = null; }); });
   document.getElementById("resultModal").style.display = "none";
   renderAll(); pushState();
 };
@@ -324,7 +345,7 @@ el.btnAddStage.onclick = () => {
   activeStageIndex = insertIdx; localStorage.setItem("coop_active_stage_idx", activeStageIndex); el.newStageInput.value = ""; renderAll(); pushState();
 };
 el.memoInput.oninput = () => { state.memo = el.memoInput.value; clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250); };
-
+    
 el.roomTitleInput.oninput = () => {
   state.roomTitle = el.roomTitleInput.value; el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
   clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
@@ -419,7 +440,13 @@ document.getElementById("btnCopyResult").onclick = () => {
     (stg.items || []).forEach(it => { if (it.done && it.completedAt) completed.push({ ...it, sTitle: stg.title }); });
   });
   completed.sort((a,b) => a.completedAt - b.completedAt);
-  completed.forEach(it => { text += `[${formatDuration(it.remainingMsAtCheck || 0)}] [${it.sTitle}] ${it.text} (by ${it.doneBy})\n`; });
+  completed.forEach(it => {
+    const timeStr = (state.freeMode === true || state.freeMode === "true")
+      ? (() => { const d = new Date(it.completedAt || Date.now()); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })()
+      : formatDuration(it.elapsedMsAtCheck || 0);
+    // 👇 コピペテキストからも絵文字(🧑‍🌾)を完全に削除しました！ [2]
+    text += `[${timeStr}] [${it.sTitle}] ${it.text} (by ${it.doneBy})\n`;
+  });
   
   navigator.clipboard.writeText(text); // 👈 クリップボードへコピーを実行！ [2]
   alert("リザルトデータをクリップボードにコピーしました！");
