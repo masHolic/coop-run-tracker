@@ -367,7 +367,7 @@ button:disabled, select:disabled, input:disabled {
   border: 2px solid var(--accent); /* 水色のアクエントボーダー */
   border-radius: 12px;
   padding: 20px;
-  width: 360px;
+  width: 500px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -394,7 +394,7 @@ button:disabled, select:disabled, input:disabled {
 
 #resultTimeline {
   font-size: 0.82rem;
-  max-height: 180px;
+  max-height: 350px;
   overflow-y: auto;
   background: var(--panel-2);
   padding: 8px;
