@@ -334,6 +334,10 @@ body.play-mode .task-inp {
   width: auto !important;
 }
 
+.stage-header .group {
+  gap: 4px !important;
+}
+
 .stage-title-input {
   font-size: 0.85rem !important;
   font-weight: 700;
