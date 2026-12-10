@@ -23,8 +23,6 @@ const DEFAULT_STATE = {
   stages: []
 };
 
-
-
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
 let state = structuredClone(DEFAULT_STATE), lastKnownGoodState = structuredClone(DEFAULT_STATE);
 let activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
@@ -366,16 +364,30 @@ el.timerLimitInput.oninput = () => {
 el.freeModeInput.onchange = () => { state.freeMode = el.freeModeInput.checked; renderAll(); pushState(); };
 
 el.btnDeleteRoom.onclick = async () => {
-  if (!currentRoomId) { alert("削除するルームが選択されていません。"); return; }
+  if (!currentRoomId) { setSyncStatus("削除するルームが未選択です", "err"); return; }
   if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
+
+  setSyncStatus("ルーム削除中...", "ok");
   try {
-    if (activeRef) off(activeRef);
+    // ① 削除処理を先に実行（まだ監視は切らない）
     await set(ref(db, `rooms/${currentRoomId}`), null);
-    alert("ルームデータを削除しました。");
+
+    // ② 削除成功時のみデータ監視を切る
+    if (activeRef) off(activeRef);
+
     currentRoomId = ""; localStorage.removeItem("coop_room_id");
     state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
     renderAll(); setSyncStatus("ルーム未選択");
-  } catch (e) { alert("エラーが発生しました。"); }
+    // ③ 失敗時は監視を切らず、原因を判定してステータス領域に通知
+    console.error("削除エラー:", e);
+    let errMsg = "削除に失敗しました";
+    if (e && (e.code === "PERMISSION_DENIED" || (e.message && e.message.toUpperCase().includes("PERMISSION")))) {
+      errMsg = "削除権限がありません";
+    } else if (!navigator.onLine) {
+      errMsg = "通信エラー: ネットワーク未接続";
+    }
+    setSyncStatus(errMsg, "err");
+  }
 };
 
 el.btnExportJson.onclick = () => {
