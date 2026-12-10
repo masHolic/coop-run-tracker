@@ -501,5 +501,5 @@ button:disabled, select:disabled, input:disabled {
 body.play-mode.run-complete .item-row,
 body.play-mode.run-complete .timer-display {
   pointer-events: none !important;
-  opacity: 0.75;
+  opacity: 0.75; /* ロックされていることを視覚的にわかりやすく薄くする */
 }
