@@ -42,7 +42,7 @@
         </div>
       </div>
       <!-- タイトルと目標時間（縦並びにして幅削減） -->
-      <div style="border-left:1px solid var(--border); padding-left:8px; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+      <div class="room-bar-divider" style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
         <div>
           <label for="roomTitleInput">タイトル:</label>
           <input id="roomTitleInput" type="text" placeholder="タイトルを入力..." style="width:140px;" />
@@ -60,7 +60,7 @@
         </div>
       </div>
       <!-- RoomIDとルーム追加（ラベルを削除してスッキリ） -->
-      <div class="group" style="border-left:1px solid var(--border); padding-left:8px;">
+      <div class="group room-bar-divider">
         <input id="roomIdInput" type="text" placeholder="RoomIDを入力..." style="width:110px;" />
         <button id="btnConnectRoom" class="small-btn">ルーム追加</button>
       </div>
