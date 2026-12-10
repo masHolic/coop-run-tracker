@@ -496,3 +496,10 @@ button:disabled, select:disabled, input:disabled {
     width: 100%; /* 横幅いっぱいに伸ばして綺麗に区切る */
   }
 }
+
+/* 🎮 プレイモード ＆ 🏆 完走時：タスク操作と時計のクリックを完全ロック（誤操作保護） */
+body.play-mode.run-complete .item-row,
+body.play-mode.run-complete .timer-display {
+  pointer-events: none !important;
+  opacity: 0.75;
+}
