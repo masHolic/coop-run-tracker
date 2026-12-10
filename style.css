@@ -477,3 +477,22 @@ button:disabled, select:disabled, input:disabled {
   font-size: 0.8rem;
   text-align: center;
 }
+
+/* --- レスポンシブ区切り線（room-bar） --- */
+
+/* 💻 PCサイズ（768px以上）: 横並びの時は左側に区切り線を配置 */
+@media (min-width: 768px) {
+  .room-bar-divider {
+    border-left: 1px solid var(--border);
+    padding-left: 12px;
+  }
+}
+
+/* 📱 スマホサイズ（768px未満）: 縦積みになったら、上側に区切り線を配置 */
+@media (max-width: 767px) {
+  .room-bar-divider {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    width: 100%; /* 横幅いっぱいに伸ばして綺麗に区切る */
+  }
+}
