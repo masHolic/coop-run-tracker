@@ -26,7 +26,8 @@ const DEFAULT_STATE = {
 
 
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
-let state = structuredClone(DEFAULT_STATE), activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
+let state = structuredClone(DEFAULT_STATE), lastKnownGoodState = structuredClone(DEFAULT_STATE);
+let activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
 let singleView = localStorage.getItem("coop_single_view") === "true";
 let isPlayMode = false;
 let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
@@ -62,13 +63,19 @@ const normalizeState = (raw) => {
   return merged;
 };
 
-
-
 const pushState = async () => {
   if (isApplyingRemote || !activeRef) return;
   state.updatedAt = Date.now();
-  try { await set(activeRef, state); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); }
-  catch (e) { setSyncStatus("同期エラー", "err"); }
+  try { 
+    await set(activeRef, state);
+    lastKnownGoodState = structuredClone(state); 
+    setSyncStatus(`同期中 (${currentRoomId})`, "ok");
+  }
+  catch (e) {
+    setSyncStatus("同期エラー", "err");
+    state = structuredClone(lastKnownGoodState); // ロールバック
+    renderAll(); // 以前の正常な状態に画面を戻す
+  }  
 };
 
 const connectRoom = (roomId) => {
@@ -79,7 +86,8 @@ const connectRoom = (roomId) => {
   onValue(activeRef, s => {
     isApplyingRemote = true;
     try { 
-      state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE); 
+      state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE);
+      lastKnownGoodState = structuredClone(state); // 受信した正常データを保存
       if (!s.exists()) set(activeRef, state); 
       renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
     }
@@ -399,7 +407,7 @@ onAuthStateChanged(auth, user => {
   if (user) {
     if (currentRoomId) { connectRoom(currentRoomId); }
     else { state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" }; renderAll(); setSyncStatus("ルーム未選択"); }
-    
+
     onValue(ref(db, "rooms"), sn => {
       const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
       if (sn.exists()) {
@@ -408,6 +416,9 @@ onAuthStateChanged(auth, user => {
           if (id === currentRoomId) o.selected = true; elS.appendChild(o);
         });
       }
+    }, err => {
+      console.error("ルーム一覧の監視エラー:", err);
+      setSyncStatus("一覧同期エラー", "err");
     });
   } else { showLoginModal(); }
 });
