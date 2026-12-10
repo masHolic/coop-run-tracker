@@ -26,6 +26,7 @@ const DEFAULT_STATE = {
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
 let state = structuredClone(DEFAULT_STATE), lastKnownGoodState = structuredClone(DEFAULT_STATE);
 let activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
+let isResultDismissed = false; // 👈 追加
 let singleView = localStorage.getItem("coop_single_view") === "true";
 let isPlayMode = false;
 let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
@@ -315,8 +316,8 @@ const renderAll = () => {
   const isComplete = total > 0 && total === done;
   
   el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
-  if (isComplete && document.getElementById("resultModal").style.display !== "flex") {
-    showResults(); // 完走時に自動で表示 [1]
+  if (isComplete && !isResultDismissed && document.getElementById("resultModal").style.display !== "flex") {
+    showResults(); // 👈 修正（閉じていないときだけ自動表示）
   }
 };
 
@@ -341,6 +342,7 @@ el.btnResetTimer.onclick = () => {
   state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null;
   state.stages.forEach(stg => { (stg.items || []).forEach(it => { it.done = false; it.elapsedMsAtCheck = null; }); });
   document.getElementById("resultModal").style.display = "none";
+  isResultDismissed = false; // 👈 追加（フラグをリセット）
   renderAll(); pushState();
 };
 
@@ -459,7 +461,10 @@ el.btnToggleMode.onclick = () => {
 };
 
 el.btnShowResults.onclick = () => showResults();
-document.getElementById("btnCloseResult").onclick = () => { document.getElementById("resultModal").style.display = "none"; };
+document.getElementById("btnCloseResult").onclick = () => { 
+  document.getElementById("resultModal").style.display = "none"; 
+  isResultDismissed = true; // 👈 修正（手動で閉じたことを記録）
+};
 document.getElementById("btnCopyResult").onclick = () => {
   const elapsedMs = getLimitMs() - getRemainingMs();
   let text = `🏆 Coop Run Tracker 完走リザルト 🏆\nルーム名: ${state.roomTitle || "なし"} (RoomID: ${currentRoomId})\n最終タイム: ${formatDuration(elapsedMs)}\n\n--- タイムライン ---\n`;
