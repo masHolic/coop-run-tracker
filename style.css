@@ -327,7 +327,7 @@ body.play-mode .task-inp {
   width: auto !important;
 }
 
-.stage-header button.small-btn {
+.stage-header button.small-btn:not(.danger) {
   font-size: 0.65rem !important;
   padding: 2px 6px !important;
   line-height: 1.1 !important;
