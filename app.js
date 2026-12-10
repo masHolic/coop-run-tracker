@@ -85,7 +85,10 @@ const connectRoom = (roomId) => {
     try { 
       state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE);
       lastKnownGoodState = structuredClone(state); // 受信した正常データを保存
-      if (!s.exists()) set(activeRef, state); 
+      if (!s.exists()) {
+        set(activeRef, state); 
+        set(ref(db, `room_index/${currentRoomId}`), true); // 👈 インデックスを追加
+      }
       renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
     }
     finally { isApplyingRemote = false; }
@@ -368,8 +371,9 @@ el.btnDeleteRoom.onclick = async () => {
   
   setSyncStatus("ルーム削除中...", "ok");
   try {
-    // 1. 削除処理を先に実行（成功するまで監視は切らない）
+    // 1. 削除処理を先に実行（rooms と room_index の両方を削除）
     await set(ref(db, `rooms/${currentRoomId}`), null);
+    await set(ref(db, `room_index/${currentRoomId}`), null); // 👈 インデックスも削除
     
     // 2. 削除成功時のみデータ監視を切る
     if (activeRef) off(activeRef);
@@ -420,7 +424,7 @@ onAuthStateChanged(auth, user => {
     if (currentRoomId) { connectRoom(currentRoomId); }
     else { state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" }; renderAll(); setSyncStatus("ルーム未選択"); }
 
-    onValue(ref(db, "rooms"), sn => {
+    onValue(ref(db, "room_index"), sn => { // 👈 監視ノードを room_index に変更
       const elS = el.roomSelect; elS.innerHTML = '<option value="">ルーム一覧...</option>';
       if (sn.exists()) {
         Object.keys(sn.val()).forEach(id => {
