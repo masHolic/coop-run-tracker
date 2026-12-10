@@ -65,15 +65,14 @@ const pushState = async () => {
   if (isApplyingRemote || !activeRef) return;
   state.updatedAt = Date.now();
   try { 
-    await set(activeRef, state);
+    await set(activeRef, state); 
     lastKnownGoodState = structuredClone(state); 
-    setSyncStatus(`同期中 (${currentRoomId})`, "ok");
-  }
-  catch (e) {
-    setSyncStatus("同期エラー", "err");
+    setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
+  } catch (e) { 
+    setSyncStatus("同期エラー", "err"); 
     state = structuredClone(lastKnownGoodState); // ロールバック
     renderAll(); // 以前の正常な状態に画面を戻す
-  }  
+  }
 };
 
 const connectRoom = (roomId) => {
@@ -366,19 +365,20 @@ el.freeModeInput.onchange = () => { state.freeMode = el.freeModeInput.checked; r
 el.btnDeleteRoom.onclick = async () => {
   if (!currentRoomId) { setSyncStatus("削除するルームが未選択です", "err"); return; }
   if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
-
+  
   setSyncStatus("ルーム削除中...", "ok");
   try {
-    // ① 削除処理を先に実行（まだ監視は切らない）
+    // 1. 削除処理を先に実行（成功するまで監視は切らない）
     await set(ref(db, `rooms/${currentRoomId}`), null);
-
-    // ② 削除成功時のみデータ監視を切る
+    
+    // 2. 削除成功時のみデータ監視を切る
     if (activeRef) off(activeRef);
-
+    
     currentRoomId = ""; localStorage.removeItem("coop_room_id");
     state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
     renderAll(); setSyncStatus("ルーム未選択");
-    // ③ 失敗時は監視を切らず、原因を判定してステータス領域に通知
+  } catch (e) {
+    // 3. 失敗時は監視を維持し、原因をステータス領域に通知
     console.error("削除エラー:", e);
     let errMsg = "削除に失敗しました";
     if (e && (e.code === "PERMISSION_DENIED" || (e.message && e.message.toUpperCase().includes("PERMISSION")))) {
