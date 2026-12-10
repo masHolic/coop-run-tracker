@@ -320,9 +320,12 @@ const renderAll = () => {
   state.stages.forEach(s => { (s.items || []).forEach(it => { total++; if (it.done) done++; }); });
   const isComplete = total > 0 && total === done;
   
+  // 👇 【追加】完走状態（isComplete）に応じて、bodyに「run-complete」クラスを付与/削除する！
+  document.body.classList.toggle("run-complete", isComplete);
+  
   el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
   if (isComplete && !isResultDismissed && document.getElementById("resultModal").style.display !== "flex") {
-    showResults(); // 👈 修正（閉じていないときだけ自動表示）
+    showResults();
   }
 };
 
