@@ -87,12 +87,17 @@ const connectRoom = (roomId) => {
       state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE);
       lastKnownGoodState = structuredClone(state); // 受信した正常データを保存
       
+      // 👇 【追加】データが未完了（リセット）状態になったら、個人の「閉じた」フラグを自動初期化
+      let total = 0, done = 0;
+      state.stages.forEach(s => { (s.items || []).forEach(it => { total++; if (it.done) done++; }); });
+      if (total === 0 || done < total) {
+        isResultDismissed = false; 
+      }
+
       if (!s.exists()) {
         set(activeRef, state); 
+        set(ref(db, `room_index/${currentRoomId}`), true); 
       }
-      // 👇 【改善】新規・既存問わず、接続完了時に常にインデックスに登録する！
-      set(ref(db, `room_index/${currentRoomId}`), true); 
-      
       renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
     }
     finally { isApplyingRemote = false; }
