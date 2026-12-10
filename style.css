@@ -384,7 +384,8 @@ button:disabled, select:disabled, input:disabled {
   border: 2px solid var(--accent); /* 水色のアクエントボーダー */
   border-radius: 12px;
   padding: 20px;
-  width: 500px;
+  width: 90%; /* スマホでは画面の90%幅に自動縮小 */
+  max-width: 500px; /* PCでは最大500pxでスマートに表示 */
   max-height: 90vh;
   display: flex;
   flex-direction: column;
