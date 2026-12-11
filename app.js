@@ -270,9 +270,6 @@ const renderStages = () => {
   });
 };
 
-
-
-
 const renderMemo = () => { 
   if (document.activeElement !== el.memoInput) el.memoInput.value = state.memo || ""; 
   el.roomTitleDisplay.textContent = state.roomTitle || "Coop Run Tracker";
@@ -298,8 +295,15 @@ const renderMemo = () => {
 };
 
 const showResults = () => {
-  const elapsedMs = getLimitMs() - getRemainingMs();
-  document.getElementById("resultSummary").innerHTML = `最終タイム: ${formatDuration(elapsedMs)}`;
+  const summaryEl = document.getElementById("resultSummary");
+  
+  if (state.freeMode === true || state.freeMode === "true") {
+    summaryEl.style.display = "none"; // 👈 フリーモード時はタイム表示を隠す
+  } else {
+    summaryEl.style.display = "block"; // 通常時は表示する
+    summaryEl.innerHTML = `最終タイム: ${formatDuration(getElapsedMs())}`;
+  }
+
   const timelineEl = document.getElementById("resultTimeline"); timelineEl.innerHTML = "";
   
   const completedTasks = [];
@@ -493,9 +497,17 @@ document.getElementById("btnCloseResult").onclick = () => {
   document.getElementById("resultModal").style.display = "none"; 
   isResultDismissed = true; // 👈 修正（手動で閉じたことを記録）
 };
+
 document.getElementById("btnCopyResult").onclick = () => {
-  const elapsedMs = getLimitMs() - getRemainingMs();
-  let text = `🏆 Coop Run Tracker 完走リザルト 🏆\nルーム名: ${state.roomTitle || "なし"} (RoomID: ${currentRoomId})\n最終タイム: ${formatDuration(elapsedMs)}\n\n--- タイムライン ---\n`;
+  const elapsedMs = getElapsedMs();
+  let text = `🏆 Coop Run Tracker 完走リザルト 🏆\nルーム名: ${state.roomTitle || "なし"} (RoomID: ${currentRoomId})\n`;
+  
+  if (state.freeMode !== true && state.freeMode !== "true") {
+    // 👈 RTAモード時のみタイムをテキストに含める
+    text += `最終タイム: ${formatDuration(elapsedMs)}\n`;
+  }
+  text += `\n--- タイムライン ---\n`;
+
   const completed = [];
   state.stages.forEach(stg => {
     (stg.items || []).forEach(it => { if (it.done && it.completedAt) completed.push({ ...it, sTitle: stg.title }); });
@@ -505,11 +517,10 @@ document.getElementById("btnCopyResult").onclick = () => {
     const timeStr = (state.freeMode === true || state.freeMode === "true")
       ? (() => { const d = new Date(it.completedAt || Date.now()); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })()
       : formatDuration(it.elapsedMsAtCheck || 0);
-    // 👇 コピペテキストからも絵文字(🧑‍🌾)を完全に削除しました！ [2]
     text += `[${timeStr}] [${it.sTitle}] ${it.text} (by ${it.doneBy})\n`;
   });
   
-  navigator.clipboard.writeText(text); // 👈 クリップボードへコピーを実行！ [2]
+  navigator.clipboard.writeText(text); // 👈 クリップボードへコピー
   alert("リザルトデータをクリップボードにコピーしました！");
 };
 
