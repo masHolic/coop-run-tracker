@@ -336,11 +336,14 @@ const renderAll = () => {
   // 👇 完走状態クラスをbodyに動的トグル
   document.body.classList.toggle("run-complete", isComplete);
   
+  // 👇 【追加】フリーモード状態（state.freeMode）をbodyクラスに動的トグル！
+  document.body.classList.toggle("free-mode-active", state.freeMode === true);
+  
   el.btnShowResults.style.display = isComplete ? "inline-block" : "none";
   if (isComplete && !isResultDismissed && document.getElementById("resultModal").style.display !== "flex") {
     showResults();
   }
-  // 👇 【追加】未完了（チェックが外れた）なら、開いているモーダルを自動で強制非表示にする！
+  // 👇 未完了（チェックが外れた）なら、開いているモーダルを自動で強制非表示にする！
   if (!isComplete) {
     document.getElementById("resultModal").style.display = "none";
   }
