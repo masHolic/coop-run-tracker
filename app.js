@@ -19,7 +19,7 @@ const DURATION_MS = 12 * 60 * 60 * 1000;
 // 新規ルーム作成時は1ステージ目も作られないよう「stages: []」の完全白紙に設定
 const DEFAULT_STATE = {
   updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
-  timer: { running: false, remainingMs: 43200000, endTimestamp: null },
+  timer: { running: false, elapsedMs: 0, startTimestamp: null }, // 👈 変更
   stages: []
 };
 
@@ -54,7 +54,18 @@ const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
 
 const normalizeState = (raw) => {
   const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
-  // 既にデータベースが存在しているお部屋なら、空配列になっていても自動復活させない補正
+  
+  // 👈 【自動補正】将来削除する移行用の補正ロジック
+  if (raw && raw.timer) {
+    const limitMs = (merged.timerLimit || 12) * 60 * 60 * 1000;
+    if (merged.timer.elapsedMs === undefined) {
+      merged.timer.elapsedMs = typeof raw.timer.remainingMs === "number" ? Math.max(0, limitMs - raw.timer.remainingMs) : 0;
+    }
+    if (merged.timer.running && !merged.timer.startTimestamp) {
+      merged.timer.startTimestamp = typeof raw.timer.endTimestamp === "number" ? raw.timer.endTimestamp - limitMs : Date.now();
+    }
+  }
+
   if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
   merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
   merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
@@ -104,7 +115,9 @@ const connectRoom = (roomId) => {
   }, () => setSyncStatus("接続エラー", "err"));
 };
 
-const getRemainingMs = () => state.timer.running && typeof state.timer.endTimestamp === "number" ? state.timer.endTimestamp - Date.now() : state.timer.remainingMs || getLimitMs();
+const getElapsedMs = () => state.timer.running && typeof state.timer.startTimestamp === "number" ? Date.now() - state.timer.startTimestamp : state.timer.elapsedMs || 0;
+const getRemainingMs = () => Math.max(0, getLimitMs() - getElapsedMs());
+
 const formatDuration = (ms) => {
   const s = Math.max(0, Math.floor(Math.abs(ms) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return `${ms < 0 ? "-" : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -207,7 +220,7 @@ const renderStages = () => {
           item.doneBy = email ? email.split("@")[0] : "プレイヤー";
           item.completedAt = Date.now();
           // 👇 データベース保存値を「残り時間」から「経過時間」に変更！
-          item.elapsedMsAtCheck = getLimitMs() - getRemainingMs();
+          item.elapsedMsAtCheck = getElapsedMs();
         } else {
           item.doneBy = ""; item.completedAt = null; item.elapsedMsAtCheck = null;
         }
@@ -342,19 +355,19 @@ el.btnConnectRoom.onclick = () => {
 el.timerDisplay.onclick = () => {
   if (!currentRoomId) return;
   if (state.timer.running) {
-    state.timer.remainingMs = getRemainingMs(); state.timer.running = false; state.timer.endTimestamp = null;
+    state.timer.elapsedMs = getElapsedMs(); state.timer.running = false; state.timer.startTimestamp = null;
   } else {
-    state.timer.running = true; state.timer.endTimestamp = Date.now() + (state.timer.remainingMs || getLimitMs());
+    state.timer.running = true; state.timer.startTimestamp = Date.now() - (state.timer.elapsedMs || 0);
   }
   renderTimer(); pushState();
 };
 
 // 👇 リセット時にタイマーと完了チェック（done）および経過時間を一括クリア！
 el.btnResetTimer.onclick = () => {
-  state.timer.running = false; state.timer.remainingMs = getLimitMs(); state.timer.endTimestamp = null;
+  state.timer.running = false; state.timer.elapsedMs = 0; state.timer.startTimestamp = null; // 👈 変更
   state.stages.forEach(stg => { (stg.items || []).forEach(it => { it.done = false; it.elapsedMsAtCheck = null; }); });
   document.getElementById("resultModal").style.display = "none";
-  isResultDismissed = false; // 👈 追加（フラグをリセット）
+  isResultDismissed = false;
   renderAll(); pushState();
 };
 
@@ -376,7 +389,7 @@ el.roomTitleInput.oninput = () => {
 
 el.timerLimitInput.oninput = () => {
   const val = parseInt(el.timerLimitInput.value, 10); if (isNaN(val) || val <= 0) return;
-  state.timerLimit = val; if (!state.timer.running) { state.timer.remainingMs = getLimitMs(); renderTimer(); }
+  state.timerLimit = val; renderTimer(); 
   clearTimeout(memoDebounceTimer); memoDebounceTimer = setTimeout(pushState, 250);
 };
 
