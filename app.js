@@ -26,7 +26,7 @@ const DEFAULT_STATE = {
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
 let state = structuredClone(DEFAULT_STATE), lastKnownGoodState = structuredClone(DEFAULT_STATE);
 let activeRef = null, isApplyingRemote = false, memoDebounceTimer = null;
-let isResultDismissed = false; // 👈 追加
+let isResultDismissed = false, isDeleting = false; // 👈 isDeleting を追加
 let singleView = localStorage.getItem("coop_single_view") === "true";
 let isPlayMode = false;
 let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
@@ -93,6 +93,7 @@ const connectRoom = (roomId) => {
   currentRoomId = cleanId; localStorage.setItem("coop_room_id", currentRoomId);
   activeRef = ref(db, `rooms/${currentRoomId}/state`); setSyncStatus(`接続中...`);
   onValue(activeRef, s => {
+    if (isDeleting) return; // 👈 【追加】削除中なら再作成（レースコンディション）を完全にブロック！
     isApplyingRemote = true;
     try { 
       state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE);
@@ -106,7 +107,7 @@ const connectRoom = (roomId) => {
       }
 
       if (!s.exists()) {
-        // 👇 【アトミック化】roomsの初期値と、room_indexの登録を一撃で同時に書き込み！
+        // 【アトミック化】roomsの初期値と、room_indexの登録を一撃で同時に書き込み！
         const updates = {};
         updates[`rooms/${currentRoomId}/state`] = state;
         updates[`room_index/${currentRoomId}`] = true;
@@ -413,21 +414,21 @@ el.btnDeleteRoom.onclick = async () => {
   if (!confirm(`本当に現在のRoomID「${currentRoomId}」のデータを完全に削除しますか？\nこの操作は元に戻せません。`)) return;
   
   setSyncStatus("ルーム削除中...", "ok");
+  isDeleting = true; // 👈 【追加】削除プロセス開始！
   try {
-    // 👇 【アトミック化】roomsとroom_indexの両方を一撃で同時に削除！
+    // 【アトミック化】roomsとroom_indexの両方を一撃で同時に削除！
     const updates = {};
     updates[`rooms/${currentRoomId}`] = null;
     updates[`room_index/${currentRoomId}`] = null;
     await update(ref(db), updates);
     
-    // 2. 削除成功時のみデータ監視を切る
+    // 削除成功時のみデータ監視を切る
     if (activeRef) off(activeRef);
     
     currentRoomId = ""; localStorage.removeItem("coop_room_id");
     state = { timer: { running: false, remainingMs: 43200000 }, stages: [], roomTitle: "ルーム未選択", memo: "" };
     renderAll(); setSyncStatus("ルーム未選択");
   } catch (e) {
-    // 3. 失敗時は監視を維持し、原因をステータス領域に通知
     console.error("削除エラー:", e);
     let errMsg = "削除に失敗しました";
     if (e && (e.code === "PERMISSION_DENIED" || (e.message && e.message.toUpperCase().includes("PERMISSION")))) {
@@ -436,6 +437,8 @@ el.btnDeleteRoom.onclick = async () => {
       errMsg = "通信エラー: ネットワーク未接続";
     }
     setSyncStatus(errMsg, "err");
+  } finally {
+    isDeleting = false; // 👈 【追加】削除終了、フラグを戻す
   }
 };
 
