@@ -503,3 +503,10 @@ body.play-mode.run-complete .timer-display {
   pointer-events: none !important;
   opacity: 0.75; /* ロックされていることを視覚的にわかりやすく薄くする */
 }
+
+/* 📱 フリーモードON時：不要なタイマー（時計）と目標設定の入力欄を非表示にする */
+body.free-mode-active .timer-box,
+body.free-mode-active label[for="timerLimitInput"],
+body.free-mode-active #timerLimitInput {
+  display: none !important;
+}
