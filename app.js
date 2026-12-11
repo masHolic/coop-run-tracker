@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, set, onValue, off, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js"; // 👈 update を追加
 // 👇 Firebase Authentication ログイン用モジュール
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
@@ -98,7 +98,7 @@ const connectRoom = (roomId) => {
       state = normalizeState(s.exists() ? s.val() : DEFAULT_STATE);
       lastKnownGoodState = structuredClone(state); // 受信した正常データを保存
       
-      // 👇 【追加】データが未完了（リセット）状態になったら、個人の「閉じた」フラグを自動初期化
+      // データが未完了（リセット）状態になったら、個人の「閉じた」フラグを自動初期化
       let total = 0, done = 0;
       state.stages.forEach(s => { (s.items || []).forEach(it => { total++; if (it.done) done++; }); });
       if (total === 0 || done < total) {
@@ -106,7 +106,13 @@ const connectRoom = (roomId) => {
       }
 
       if (!s.exists()) {
-        set(activeRef, state); 
+        // 👇 【アトミック化】roomsの初期値と、room_indexの登録を一撃で同時に書き込み！
+        const updates = {};
+        updates[`rooms/${currentRoomId}/state`] = state;
+        updates[`room_index/${currentRoomId}`] = true;
+        update(ref(db), updates);
+      } else {
+        // 既存ルームへのアクセス時はインデックスだけを上書き
         set(ref(db, `room_index/${currentRoomId}`), true); 
       }
       renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
@@ -408,9 +414,11 @@ el.btnDeleteRoom.onclick = async () => {
   
   setSyncStatus("ルーム削除中...", "ok");
   try {
-    // 1. 削除処理を先に実行（rooms と room_index の両方を削除）
-    await set(ref(db, `rooms/${currentRoomId}`), null);
-    await set(ref(db, `room_index/${currentRoomId}`), null); // 👈 インデックスも削除
+    // 👇 【アトミック化】roomsとroom_indexの両方を一撃で同時に削除！
+    const updates = {};
+    updates[`rooms/${currentRoomId}`] = null;
+    updates[`room_index/${currentRoomId}`] = null;
+    await update(ref(db), updates);
     
     // 2. 削除成功時のみデータ監視を切る
     if (activeRef) off(activeRef);
