@@ -498,12 +498,11 @@ document.getElementById("btnCloseResult").onclick = () => {
   isResultDismissed = true; // 👈 修正（手動で閉じたことを記録）
 };
 
-document.getElementById("btnCopyResult").onclick = () => {
+document.getElementById("btnCopyResult").onclick = async () => {
   const elapsedMs = getElapsedMs();
   let text = `🏆 Coop Run Tracker 完走リザルト 🏆\nルーム名: ${state.roomTitle || "なし"} (RoomID: ${currentRoomId})\n`;
   
   if (state.freeMode !== true && state.freeMode !== "true") {
-    // 👈 RTAモード時のみタイムをテキストに含める
     text += `最終タイム: ${formatDuration(elapsedMs)}\n`;
   }
   text += `\n--- タイムライン ---\n`;
@@ -520,8 +519,14 @@ document.getElementById("btnCopyResult").onclick = () => {
     text += `[${timeStr}] [${it.sTitle}] ${it.text} (by ${it.doneBy})\n`;
   });
   
-  navigator.clipboard.writeText(text); // 👈 クリップボードへコピー
-  alert("リザルトデータをクリップボードにコピーしました！");
+  try {
+    // 👇 コピーが確実にOS側に完了するのを待ってから、完了アラート（alert）を出す！
+    await navigator.clipboard.writeText(text); 
+    alert("リザルトデータをクリップボードにコピーしました！");
+  } catch (err) {
+    console.error("コピー失敗:", err);
+    alert("コピーに失敗しました。ブラウザの権限設定を確認してください。");
+  }
 };
 
 setInterval(renderTimer, 250);
