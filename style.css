@@ -510,3 +510,133 @@ body.free-mode-active label[for="timerLimitInput"],
 body.free-mode-active #timerLimitInput {
   display: none !important;
 }
+
+/* 素材トラッカー（列幅を均一＆極小化） */
+.material-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.material-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed; /* 👈 列幅を揃える要 */
+  font-size: 0.7rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.material-table th,
+.material-table td {
+  border: 1px solid var(--border);
+  padding: 2px;
+  text-align: center;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+/* 左端「ターゲット」列だけ固定 */
+.material-table th:first-child,
+.material-table td:first-child {
+  position: sticky;
+  left: 0;
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+  background: var(--panel);
+  z-index: 2;
+  text-align: left;
+}
+
+/* 必要 / 現在 / 残 列 */
+.material-table th:nth-child(2),
+.material-table td:nth-child(2),
+.material-table th:nth-child(3),
+.material-table td:nth-child(3),
+.material-table th:nth-child(4),
+.material-table td:nth-child(4) {
+  width: 40px;
+}
+
+/* 汚染心臓以降の素材列（すべて同じ幅に固定） */
+.material-table th:nth-child(n + 5),
+.material-table td:nth-child(n + 5) {
+  width: 62px;
+}
+
+.material-table input {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 1px 2px !important;
+  font-size: 0.7rem !important;
+  box-sizing: border-box;
+}
+
+.material-table input[type="number"] {
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+.material-table input[type="number"]::-webkit-outer-spin-button,
+.material-table input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* ヘッダーは「素材名」と「×」を縦積みにして横幅を節約 */
+.material-table thead th:nth-child(n + 5) {
+  padding: 1px;
+}
+
+.material-table thead th .name-input {
+  display: block;
+  text-align: center;
+  background: transparent;
+  border-color: transparent;
+}
+
+.material-table thead th button.small-btn {
+  display: block;
+  width: 100%;
+  padding: 0 !important;
+  font-size: 0.58rem !important;
+  line-height: 1 !important;
+  margin-top: 1px;
+}
+
+/* 行のターゲット名＋×は横並びで最小化 */
+.material-table tbody td:first-child {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.material-table tbody td:first-child button.small-btn {
+  flex: 0 0 auto;
+  padding: 0 3px !important;
+  font-size: 0.58rem !important;
+  line-height: 1.1 !important;
+}
+
+/* 「達成」バッジの見た目を変更 */
+.material-done-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #0f172a;
+  background: #facc15; /* 例：ゴールドバッジ */
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+
+/* サマリー帯の「達成 (0)」チップも揃える場合 */
+.material-chip.done {
+  color: #facc15;
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.12);
+}
