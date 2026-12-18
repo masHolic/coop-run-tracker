@@ -59,7 +59,7 @@ const MATERIAL_PRESETS = {
 const clonePreset = (key) => structuredClone(MATERIAL_PRESETS[key] || MATERIAL_PRESETS.blank);
 
 const normalizeMaterialTracker = (rawMt) => {
-  const base = clonePreset(rawMt?.preset || "extinction");
+  const base = clonePreset(rawMt?.preset || "blank");
   if (!rawMt || typeof rawMt !== "object") return base;
 
   const columns = Array.isArray(rawMt.columns) && rawMt.columns.length > 0
@@ -105,7 +105,7 @@ const DEFAULT_STATE = {
   freeMode: false,
   timer: { running: false, elapsedMs: 0, startTimestamp: null }, // 👈 変更
   stages: [],
-  materialTracker: clonePreset("extinction")
+  materialTracker: clonePreset("blank")
 };
 
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
@@ -115,7 +115,25 @@ let isResultDismissed = false, isDeleting = false; // 👈 isDeleting を追加
 let singleView = localStorage.getItem("coop_single_view") === "true";
 let isPlayMode = false;
 let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
-let activeBottomTab = localStorage.getItem("coop_bottom_tab") || "memo";
+
+// 👇 ここに追加（3つまとめて）
+const getBottomTabStorageKey = (roomId) => `coop_bottom_tab_${roomId}`;
+
+const loadBottomTabForRoom = (roomId) => {
+  if (!roomId) return "memo";
+  const saved = localStorage.getItem(getBottomTabStorageKey(roomId));
+  return saved === "materials" ? "materials" : "memo";
+};
+
+const saveBottomTabForRoom = (roomId, tab) => {
+  if (!roomId) return;
+  localStorage.setItem(getBottomTabStorageKey(roomId), tab === "materials" ? "materials" : "memo");
+};
+
+// 👇 ついでにこの1行も、ルームIDを使って読み込む形に変更
+let activeBottomTab = loadBottomTabForRoom(currentRoomId);
+
+// let activeBottomTab = localStorage.getItem("coop_bottom_tab") || "memo";
 
 const el = {
   syncStatus: document.getElementById("syncStatus"), timerDisplay: document.getElementById("timerDisplay"),
@@ -203,6 +221,7 @@ const connectRoom = (roomId) => {
   const cleanId = (roomId || "").trim(); if (!cleanId) return;
   if (activeRef) off(activeRef);
   currentRoomId = cleanId; localStorage.setItem("coop_room_id", currentRoomId);
+  activeBottomTab = loadBottomTabForRoom(cleanId);
   activeRef = ref(db, `rooms/${currentRoomId}/state`); setSyncStatus(`接続中...`);
   onValue(activeRef, s => {
     if (isDeleting) return; // 👈 【追加】削除中なら再作成（レースコンディション）を完全にブロック！
@@ -228,6 +247,7 @@ const connectRoom = (roomId) => {
         // 既存ルームへのアクセス時はインデックスだけを上書き
         set(ref(db, `room_index/${currentRoomId}`), true); 
       }
+      
       renderAll(); setSyncStatus(`同期中 (${currentRoomId})`, "ok"); 
     }
     finally { isApplyingRemote = false; }
@@ -521,7 +541,8 @@ const showResults = () => {
 };
 
 const renderAll = () => { 
-  renderTimer(); renderStages(); renderMemo(); renderProgressBar(); 
+  renderTimer(); renderStages(); renderMemo(); renderProgressBar(); renderMaterialTracker();
+  // ...既存の完走判定・モーダル制御...
   
   let total = 0, done = 0;
   state.stages.forEach(s => { (s.items || []).forEach(it => { total++; if (it.done) done++; }); });
@@ -585,8 +606,8 @@ if (el.materialTable) {
   };
 }
 
-if (el.tabMemo) el.tabMemo.onclick = () => { activeBottomTab = "memo"; localStorage.setItem("coop_bottom_tab", "memo"); renderMaterialTracker(); };
-if (el.tabMaterials) el.tabMaterials.onclick = () => { activeBottomTab = "materials"; localStorage.setItem("coop_bottom_tab", "materials"); renderMaterialTracker(); };
+if (el.tabMemo) el.tabMemo.onclick = () => { activeBottomTab = "memo"; saveBottomTabForRoom(currentRoomId, "memo"); renderMaterialTracker(); };
+if (el.tabMaterials) el.tabMaterials.onclick = () => { activeBottomTab = "materials"; saveBottomTabForRoom(currentRoomId, "materials"); renderMaterialTracker(); };
 if (el.materialPresetSelect) {
   el.materialPresetSelect.onchange = (e) => {
     if (!confirm("プリセットを切り替えると現在の素材表が上書きされます。よろしいですか？")) {
