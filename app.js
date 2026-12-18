@@ -16,11 +16,96 @@ const db = getDatabase(app);
 const auth = getAuth(app); // 👈 認証（Authentication）インスタンスの初期化
 const DURATION_MS = 12 * 60 * 60 * 1000;
 
+const escapeHtml = (str) => String(str ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
+
+const MATERIAL_PRESETS = {
+  extinction: {
+    preset: "extinction",
+    columns: [
+      { id: "heart", name: "汚染心臓", collected: 0 },
+      { id: "venom", name: "ティタ毒", collected: 0 },
+      { id: "sail", name: "スピノ帆", collected: 0 },
+      { id: "alpha_rex", name: "αREX歯", collected: 0 },
+      { id: "giga_heart", name: "ギガ心臓", collected: 0 },
+      { id: "sarco", name: "サルコ皮", collected: 0 },
+      { id: "talon", name: "火鉤爪", collected: 0 },
+      { id: "rex_arm", name: "REX腕", collected: 0 },
+      { id: "vertebra", name: "仙骨", collected: 0 },
+      { id: "theri_claw", name: "テリ爪", collected: 0 },
+      { id: "trophy_gamma", name: "γトロフィー", collected: 0 },
+      { id: "trophy_beta", name: "βトロフィー", collected: 0 }
+    ],
+    rows: [
+      { id: "k_alpha", name: "コロタンα", required: 2, current: 0, costs: { heart: 300, venom: 20, sail: 20, alpha_rex: 10, giga_heart: 20, trophy_beta: 1 } },
+      { id: "k_beta", name: "コロタンβ", required: 3, current: 0, costs: { heart: 300, venom: 20, alpha_rex: 10, trophy_gamma: 1 } },
+      { id: "k_gamma", name: "コロタンγ", required: 4, current: 0, costs: { heart: 150, venom: 10, alpha_rex: 5 } },
+      { id: "desert", name: "デザタン", required: 10, current: 0, costs: { heart: 100, sarco: 10, talon: 10 } },
+      { id: "forest", name: "フォレタン", required: 10, current: 0, costs: { heart: 100, rex_arm: 10, vertebra: 10 } },
+      { id: "ice", name: "アイタン", required: 10, current: 0, costs: { heart: 100, sail: 10, theri_claw: 10 } }
+    ]
+  },
+  blank: {
+    preset: "blank",
+    columns: [{ id: "mat_1", name: "素材1", collected: 0 }],
+    rows: [{ id: "target_1", name: "ボス1", required: 1, current: 0, costs: { mat_1: 1 } }]
+  }
+};
+
+const clonePreset = (key) => structuredClone(MATERIAL_PRESETS[key] || MATERIAL_PRESETS.blank);
+
+const normalizeMaterialTracker = (rawMt) => {
+  const base = clonePreset(rawMt?.preset || "extinction");
+  if (!rawMt || typeof rawMt !== "object") return base;
+
+  const columns = Array.isArray(rawMt.columns) && rawMt.columns.length > 0
+    ? rawMt.columns.map((c, i) => ({
+        id: String(c?.id || `c_${i}`),
+        name: typeof c?.name === "string" ? c.name : `素材${i + 1}`,
+        collected: Math.max(0, Number(c?.collected) || 0)
+      }))
+    : base.columns;
+
+  const colIds = new Set(columns.map((c) => c.id));
+  const rows = Array.isArray(rawMt.rows)
+    ? rawMt.rows.map((r, i) => {
+        const cleanCosts = {};
+        if (r?.costs && typeof r.costs === "object") {
+          Object.entries(r.costs).forEach(([k, v]) => {
+            if (colIds.has(k)) cleanCosts[k] = Math.max(0, Number(v) || 0);
+          });
+        }
+        return {
+          id: String(r?.id || `r_${i}`),
+          name: typeof r?.name === "string" ? r.name : `ターゲット${i + 1}`,
+          required: Math.max(0, Number(r?.required) || 0),
+          current: Math.max(0, Number(r?.current) || 0),
+          costs: cleanCosts
+        };
+      })
+    : base.rows;
+
+  return {
+    preset: MATERIAL_PRESETS[rawMt.preset] ? rawMt.preset : "blank",
+    columns,
+    rows
+  };
+};
+
 // 新規ルーム作成時は1ステージ目も作られないよう「stages: []」の完全白紙に設定
 const DEFAULT_STATE = {
-  updatedAt: Date.now(), memo: "", roomTitle: "Coop Run Tracker", timerLimit: 12, freeMode: false,
+  updatedAt: Date.now(), 
+  memo: "",
+  roomTitle: "Coop Run Tracker", 
+  timerLimit: 12, 
+  freeMode: false,
   timer: { running: false, elapsedMs: 0, startTimestamp: null }, // 👈 変更
-  stages: []
+  stages: [],
+  materialTracker: clonePreset("extinction")
 };
 
 let currentRoomId = localStorage.getItem("coop_room_id") || "";
@@ -30,6 +115,7 @@ let isResultDismissed = false, isDeleting = false; // 👈 isDeleting を追加
 let singleView = localStorage.getItem("coop_single_view") === "true";
 let isPlayMode = false;
 let activeStageIndex = parseInt(localStorage.getItem("coop_active_stage_idx") || "0", 10);
+let activeBottomTab = localStorage.getItem("coop_bottom_tab") || "memo";
 
 const el = {
   syncStatus: document.getElementById("syncStatus"), timerDisplay: document.getElementById("timerDisplay"),
@@ -45,15 +131,33 @@ const el = {
   btnNextStage: document.getElementById("btnNextStage"), currentStageLabel: document.getElementById("currentStageLabel"),
   btnToggleView: document.getElementById("btnToggleView"), newStageInput: document.getElementById("newStageInput"),
   btnAddStage: document.getElementById("btnAddStage"), stagesContainer: document.getElementById("stagesContainer"),
-  memoInput: document.getElementById("memoInput")
+  memoInput: document.getElementById("memoInput"),
+  tabMemo: document.getElementById("tabMemo"),
+  tabMaterials: document.getElementById("tabMaterials"),
+  memoTabPanel: document.getElementById("memoTabPanel"),
+  materialTabPanel: document.getElementById("materialTabPanel"),
+  materialToolbar: document.getElementById("materialToolbar"),
+  materialPresetSelect: document.getElementById("materialPresetSelect"),
+  btnAddMaterialRow: document.getElementById("btnAddMaterialRow"),
+  btnAddMaterialCol: document.getElementById("btnAddMaterialCol"),
+  btnResetMaterials: document.getElementById("btnResetMaterials"),
+  materialSummary: document.getElementById("materialSummary"),
+  materialTable: document.getElementById("materialTable")
 };
 
 el.roomIdInput.value = "";
-const setSyncStatus = (text, cls = "") => { el.syncStatus.textContent = text; el.syncStatus.className = `sync-status ${cls}`.trim(); };
+const setSyncStatus = (text, cls = "") => { 
+  el.syncStatus.textContent = text; 
+  el.syncStatus.className = `sync-status ${cls}`.trim(); 
+};
 const getLimitMs = () => (state.timerLimit || 12) * 60 * 60 * 1000;
 
 const normalizeState = (raw) => {
-  const merged = { ...structuredClone(DEFAULT_STATE), ...(raw || {}), timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } };
+  const merged = { 
+    ...structuredClone(DEFAULT_STATE), 
+    ...(raw || {}), 
+    timer: { ...structuredClone(DEFAULT_STATE.timer), ...((raw && raw.timer) || {}) } 
+  };
   
   // 👈 【自動補正】将来削除する移行用の補正ロジック
   if (raw && raw.timer) {
@@ -66,12 +170,20 @@ const normalizeState = (raw) => {
     }
   }
 
-  if (raw) merged.stages = Array.isArray(raw.stages) ? raw.stages : [];
+  merged.stages = raw && Array.isArray(raw.stages) ? raw.stages : [];
   merged.roomTitle = raw && typeof raw.roomTitle === "string" ? raw.roomTitle : "Coop Run Tracker";
   merged.timerLimit = raw && typeof raw.timerLimit === "number" ? raw.timerLimit : 12;
   merged.freeMode = raw && typeof raw.freeMode === "boolean" ? raw.freeMode : false;
+  merged.materialTracker = normalizeMaterialTracker(raw && raw.materialTracker);
   return merged;
 };
+
+const makeDisconnectedState = () => normalizeState({
+  timer: { running: false, elapsedMs: 0, startTimestamp: null },
+  stages: [],
+  roomTitle: "ルーム未選択",
+  memo: ""
+});
 
 const pushState = async () => {
   if (isApplyingRemote || !activeRef) return;
@@ -285,20 +397,91 @@ const renderMemo = () => {
   el.freeModeInput.checked = state.freeMode === true;
 
   const isUnconnected = !currentRoomId;
-  el.btnDeleteRoom.disabled = isUnconnected;
-  el.btnExportJson.disabled = isUnconnected;
-  el.btnImportJson.disabled = isUnconnected;
-  el.roomTitleInput.disabled = isUnconnected;
-  el.timerLimitInput.disabled = isUnconnected;
-  el.btnPrevStage.disabled = isUnconnected;
-  el.btnNextStage.disabled = isUnconnected;
-  el.btnToggleView.disabled = isUnconnected;
-  el.newStageInput.disabled = isUnconnected;
-  el.btnAddStage.disabled = isUnconnected;
-  el.btnToggleMode.disabled = isUnconnected;
-  el.btnResetTimer.disabled = isUnconnected;
-  el.memoInput.disabled = isUnconnected;
-  el.freeModeInput.disabled = isUnconnected;
+  [
+    el.btnDeleteRoom, el.btnExportJson, el.btnImportJson, el.roomTitleInput, el.timerLimitInput,
+    el.btnPrevStage, el.btnNextStage, el.btnToggleView, el.newStageInput, el.btnAddStage,
+    el.btnToggleMode, el.btnResetTimer, el.memoInput, el.freeModeInput,
+    el.materialPresetSelect, el.btnAddMaterialRow, el.btnAddMaterialCol, el.btnResetMaterials
+  ].forEach((node) => { if (node) node.disabled = isUnconnected; });
+};
+
+const computeMaterialTotals = (mt) => {
+  const colTotals = {};
+  mt.columns.forEach((c) => { colTotals[c.id] = 0; });
+  mt.rows.forEach((r) => {
+    const rem = Math.max(0, (Number(r.required) || 0) - (Number(r.current) || 0));
+    mt.columns.forEach((c) => {
+      colTotals[c.id] += rem * (Number(r.costs?.[c.id]) || 0);
+    });
+  });
+  return colTotals;
+};
+
+const renderMaterialTracker = () => {
+  if (!el.tabMemo || !el.tabMaterials || !el.memoTabPanel || !el.materialTabPanel) return;
+  const mt = normalizeMaterialTracker(state.materialTracker);
+  state.materialTracker = mt;
+
+  const isMemo = activeBottomTab === "memo";
+  el.memoTabPanel.style.display = isMemo ? "block" : "none";
+  el.materialTabPanel.style.display = isMemo ? "none" : "block";
+  if (el.materialToolbar) el.materialToolbar.style.display = isMemo ? "none" : "flex";
+  el.tabMemo.className = isMemo ? "small-btn" : "secondary small-btn";
+  el.tabMaterials.className = isMemo ? "secondary small-btn" : "small-btn";
+  if (isMemo) return;
+
+  if (el.materialPresetSelect) el.materialPresetSelect.value = mt.preset;
+
+  const totals = computeMaterialTotals(mt);
+  if (el.materialSummary) {
+    el.materialSummary.innerHTML = mt.columns.map((c) => {
+      const need = Math.max(0, totals[c.id] - (Number(c.collected) || 0));
+      return `<span class="material-chip ${need === 0 ? "done" : ""}">${escapeHtml(c.name)}: ${need === 0 ? "達成 (0)" : need.toLocaleString()}</span>`;
+    }).join("");
+  }
+
+  if (!el.materialTable) return;
+  const headCols = mt.columns.map((c) => `
+    <th>
+      <input class="name-input" data-col-name="${escapeHtml(c.id)}" value="${escapeHtml(c.name)}" />
+      <button type="button" class="secondary small-btn" data-del-col="${escapeHtml(c.id)}">×</button>
+    </th>`).join("");
+
+  const bodyRows = mt.rows.map((r, rIdx) => {
+    const rem = Math.max(0, (Number(r.required) || 0) - (Number(r.current) || 0));
+    const cells = mt.columns.map((c) =>
+      `<td><input type="number" min="0" data-cost-row="${rIdx}" data-cost-col="${escapeHtml(c.id)}" value="${Number(r.costs?.[c.id]) || 0}" /></td>`
+    ).join("");
+    return `
+      <tr>
+        <td>
+          <input class="name-input" data-row-name="${rIdx}" value="${escapeHtml(r.name)}" />
+          <button type="button" class="secondary small-btn" data-del-row="${rIdx}">×</button>
+        </td>
+        <td><input type="number" min="0" data-row-req="${rIdx}" value="${Number(r.required) || 0}" /></td>
+        <td><input type="number" min="0" data-row-cur="${rIdx}" value="${Number(r.current) || 0}" /></td>
+        <td>${rem}</td>
+        ${cells}
+      </tr>`;
+  }).join("");
+
+  const totalCells = mt.columns.map((c) => `<td>${totals[c.id]}</td>`).join("");
+  const collectedCells = mt.columns.map((c) =>
+    `<td><input type="number" min="0" data-col-collected="${escapeHtml(c.id)}" value="${Number(c.collected) || 0}" /></td>`
+  ).join("");
+  const remainCells = mt.columns.map((c) => {
+    const need = Math.max(0, totals[c.id] - (Number(c.collected) || 0));
+    return `<td>${need === 0 ? '<span class="material-done-badge">達成</span>' : need}</td>`;
+  }).join("");
+
+  el.materialTable.innerHTML = `
+    <thead><tr><th>ターゲット</th><th>必要</th><th>現在</th><th>残</th>${headCols}</tr></thead>
+    <tbody>
+      ${bodyRows}
+      <tr><td>必要数合計</td><td colspan="3"></td>${totalCells}</tr>
+      <tr><td>収集済み</td><td colspan="3"></td>${collectedCells}</tr>
+      <tr><td>あとどんだけ必要</td><td colspan="3"></td>${remainCells}</tr>
+    </tbody>`;
 };
 
 const showResults = () => {
@@ -359,6 +542,81 @@ const renderAll = () => {
     document.getElementById("resultModal").style.display = "none";
   }
 };
+
+// 素材トラッカーのイベント委譲（1回だけ登録）
+if (el.materialTable) {
+  el.materialTable.onchange = (e) => {
+    const t = e.target;
+    const mt = state.materialTracker;
+    if (!mt) return;
+    if (t.dataset.rowName !== undefined) mt.rows[t.dataset.rowName].name = t.value;
+    else if (t.dataset.rowReq !== undefined) mt.rows[t.dataset.rowReq].required = Math.max(0, Number(t.value) || 0);
+    else if (t.dataset.rowCur !== undefined) mt.rows[t.dataset.rowCur].current = Math.max(0, Number(t.value) || 0);
+    else if (t.dataset.costRow !== undefined) {
+      const row = mt.rows[t.dataset.costRow];
+      row.costs = row.costs || {};
+      row.costs[t.dataset.costCol] = Math.max(0, Number(t.value) || 0);
+    } else if (t.dataset.colName !== undefined) {
+      const col = mt.columns.find((c) => c.id === t.dataset.colName);
+      if (col) col.name = t.value;
+    } else if (t.dataset.colCollected !== undefined) {
+      const col = mt.columns.find((c) => c.id === t.dataset.colCollected);
+      if (col) col.collected = Math.max(0, Number(t.value) || 0);
+    } else return;
+    renderMaterialTracker();
+    pushState();
+  };
+
+  el.materialTable.onclick = (e) => {
+    const mt = state.materialTracker;
+    if (!mt) return;
+    const delRow = e.target.dataset.delRow;
+    const delCol = e.target.dataset.delCol;
+    if (delRow !== undefined) {
+      mt.rows.splice(Number(delRow), 1);
+      renderMaterialTracker();
+      pushState();
+    } else if (delCol !== undefined) {
+      mt.columns = mt.columns.filter((c) => c.id !== delCol);
+      mt.rows.forEach((r) => { if (r.costs) delete r.costs[delCol]; });
+      renderMaterialTracker();
+      pushState();
+    }
+  };
+}
+
+if (el.tabMemo) el.tabMemo.onclick = () => { activeBottomTab = "memo"; localStorage.setItem("coop_bottom_tab", "memo"); renderMaterialTracker(); };
+if (el.tabMaterials) el.tabMaterials.onclick = () => { activeBottomTab = "materials"; localStorage.setItem("coop_bottom_tab", "materials"); renderMaterialTracker(); };
+if (el.materialPresetSelect) {
+  el.materialPresetSelect.onchange = (e) => {
+    if (!confirm("プリセットを切り替えると現在の素材表が上書きされます。よろしいですか？")) {
+      e.target.value = state.materialTracker.preset;
+      return;
+    }
+    state.materialTracker = clonePreset(e.target.value);
+    renderMaterialTracker(); pushState();
+  };
+}
+if (el.btnAddMaterialRow) {
+  el.btnAddMaterialRow.onclick = () => {
+    state.materialTracker.rows.push({ id: `r-${Date.now()}`, name: "新規ターゲット", required: 1, current: 0, costs: {} });
+    renderMaterialTracker(); pushState();
+  };
+}
+if (el.btnAddMaterialCol) {
+  el.btnAddMaterialCol.onclick = () => {
+    const id = `c-${Date.now()}`;
+    state.materialTracker.columns.push({ id, name: "新規素材", collected: 0 });
+    renderMaterialTracker(); pushState();
+  };
+}
+if (el.btnResetMaterials) {
+  el.btnResetMaterials.onclick = () => {
+    if (!confirm("素材トラッカーを初期データに戻しますか？")) return;
+    state.materialTracker = clonePreset(state.materialTracker.preset || "extinction");
+    renderMaterialTracker(); pushState();
+  };
+}
 
 el.btnConnectRoom.onclick = () => {
   const newId = el.roomIdInput.value.trim(); if (!newId) return;
