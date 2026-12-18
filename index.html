@@ -81,13 +81,37 @@
     <!-- 分割されたプログレスバー表示コンテナ -->
     <div id="progressContainer" style="display:flex; gap:4px; width:100%; height:6px; margin-top:-2px;"></div>
     <section id="stagesContainer" class="stages-grid"></section>
-    <section class="memo-panel">
-      <div class="stage-header">
-        <strong>共有メモ</strong>
-        <span class="badge">リアルタイム同期</span>
-      </div>
-      <textarea id="memoInput" placeholder="メモを入力..."></textarea>
-    </section>
+
+<section class="memo-panel">
+  <div class="stage-header" style="flex-wrap:wrap; gap:8px;">
+    <div class="group" role="tablist" aria-label="下部パネル切り替え">
+      <button type="button" id="tabMemo" class="small-btn">共有メモ</button>
+      <button type="button" id="tabMaterials" class="secondary small-btn">素材トラッカー</button>
+      <span class="badge">リアルタイム同期</span>
+    </div>
+    <div id="materialToolbar" class="group" style="display:none;">
+      <select id="materialPresetSelect" aria-label="プリセット">
+        <option value="extinction">Extinction (コロタン)</option>
+        <option value="blank">汎用 (空)</option>
+      </select>
+      <button type="button" id="btnAddMaterialRow" class="secondary small-btn">+ ターゲット</button>
+      <button type="button" id="btnAddMaterialCol" class="secondary small-btn">+ 素材列</button>
+      <button type="button" id="btnResetMaterials" class="danger small-btn">初期データに戻す</button>
+    </div>
+  </div>
+
+  <div id="memoTabPanel">
+    <textarea id="memoInput" placeholder="メモを入力..."></textarea>
+  </div>
+
+  <div id="materialTabPanel" style="display:none;">
+    <div id="materialSummary" class="material-summary"></div>
+    <div class="material-table-wrap">
+      <table id="materialTable" class="material-table"></table>
+    </div>
+  </div>
+</section>
+
     <!-- 👇 【新設】完走した瞬間に浮かび上がる、リザルト画面用のモーダル窓（骨組み） [1] -->
     <div id="resultModal" style="display:none;">
       <div class="result-card">
